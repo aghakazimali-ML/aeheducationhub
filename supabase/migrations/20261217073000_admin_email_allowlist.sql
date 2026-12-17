@@ -1,6 +1,7 @@
 -- Emails that become admin automatically when they sign up (not reachable through the public API).
 create table private.admin_emails (email text primary key check (email = lower(email)));
-insert into private.admin_emails (email) values ('aghakazimali3@gmail.com');
+-- The developer's email was inserted here when this was applied. To add an admin email:
+-- insert into private.admin_emails (email) values ('someone@example.com');
 
 create or replace function private.handle_new_user() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
