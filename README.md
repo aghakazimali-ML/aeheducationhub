@@ -1,82 +1,71 @@
-# AEH Education Hub website
+# AEH Education Hub
 
-Static site (HTML, CSS, JavaScript): no build step. Open `index.html`, or serve the folder:
+Website and student, teacher and admin portals for AEH Education Hub ("Learn • Grow • Achieve").
+Built with Next.js (App Router, TypeScript, Tailwind) and Supabase, hosted on Vercel.
 
 ```bash
-python3 -m http.server 8000
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # production build (also type-checks)
+npm run lint
 ```
 
 ## Editing content
-All courses, teachers, directors, workshops, testimonials and contact details are in `js/data.js`.
-Entries marked `PLACEHOLDER` are sample content and should be replaced with real details.
+All site content lives in `src/content/`. Edit these files; pages update automatically.
+
+| File | What it holds |
+|---|---|
+| `site.ts` | Name, contact details, social links, FAQs, and `FEATURES` (paid-package switches) |
+| `courses.ts` | Course categories and every course: code, teacher, duration, fee, description, outline |
+| `people.ts` | Teachers, directors and testimonials (photos in `public/images/people/`) |
+| `workshops.ts` | Upcoming and completed workshops, with dates, trainers, fees and seat limits |
+
+- A course's `id` is stored in enrollments, the timetable and registrations. Don't change the `id` of a course that has students.
+- Set a fee with the `fee` field, for example `fee: "PKR 4,000 / month"`. Courses without one show "Fee to be confirmed".
+- Add the Facebook page URL to `social.facebook` in `site.ts`. The Facebook button stays hidden while it's empty.
 
 ## Pages
-`index.html` home · `courses.html` all courses with search/filters/sort · `a-levels.html` · `o-levels.html` ·
-`fsc-matric.html` · `course.html?id=…` page for each course · `workshops.html` · `about.html` · `contact.html` ·
-`register.html` · `student-login.html` · `teacher-login.html` · `student-portal.html` · `teacher-portal.html` · `admin.html` · `reset-password.html`
+Home, Courses (search, plus filters by category, class, subject and teacher), A Levels, O Levels, FSC & Matric, one page per course,
+Workshops and one page per workshop, About, Our Directors, Teachers, Testimonials, Contact, FAQs, Terms, Privacy, Register,
+Student login and Teacher login. `sitemap.xml`, `robots.txt`, Open Graph images and structured data (JSON-LD) are generated for SEO.
 
-## Form submissions (Supabase)
-The registration and contact forms save to the Supabase project **aeh-education-hub**
-(tables `registrations` and `contact_messages`). The project URL and publishable key are in `js/data.js` under `SITE.supabase`.
-
-- **View submissions:** Supabase dashboard → aeh-education-hub → Table Editor. Use the `status` column to track
-  follow-up (`new`, `contacted`, `enrolled`, `declined` for registrations; `new`, `replied`, `closed` for messages).
-- **Security:** visitors can only add rows. They cannot read, edit or delete submissions, and they cannot set `status`.
-  The publishable key is safe to keep in the website code. Never put the `service_role` / secret key in the site.
-- **Database setup:** `supabase/migrations/` holds the SQL that created the tables, so the setup can be rebuilt in another project.
-- **Handing over to the client:** in Supabase, the client creates their own organization and invites you. Then go to
-  Project Settings → General → Transfer project and choose their organization. The URL and keys stay the same, so the site keeps working.
-- **Free plan:** Supabase pauses free projects after about a week with no activity. Keep the site in use, or upgrade the client to a paid plan once it goes live.
-
-## Email alerts (one-time setup)
-Every new registration and contact message is emailed to the client. The `notify-submission` Edge Function
-(`supabase/functions/`) does this through [Resend](https://resend.com), and a database trigger runs it after each submission.
-It's deployed, but it stays switched off until you add two secrets:
-
-1. Sign up at resend.com (free: 3,000 emails/month) and create an API key.
-2. In Supabase → aeh-education-hub → **Edge Functions → Secrets**, add:
-   - `RESEND_API_KEY`: the Resend key
-   - `ALERT_EMAIL`: where alerts go (several addresses can be separated by commas)
-3. Submit a test registration on the site. The email should arrive within a minute. Replying to it answers the student directly.
-
-**Sending to the client's address:** until a domain is verified in Resend, Resend only delivers to the email address of the
-Resend account itself. So either sign up to Resend with the client's email, or verify the client's domain in Resend
-(Domains → Add domain) and then add a third secret, `ALERT_FROM`, e.g. `AEH Website <alerts@clientdomain.com>`.
-
-Nothing is lost while alerts are off: submissions made before the secrets are added are emailed (up to 20 at a time)
-the next time someone submits a form. If an email fails it's retried the same way. The `notified_at` column shows when each was emailed.
-
-## Student, teacher and admin portals
-Logins use Supabase Auth on the same project.
+## Portals
 
 | Who | Signs in at | Can do |
 |---|---|---|
-| Student | `student-login.html`, then `student-portal.html` | See their courses, live class link and schedule, announcements, recorded lectures and notes, marks and attendance; edit profile; change password |
-| Teacher | `teacher-login.html`, then `teacher-portal.html` | For courses they're assigned to: see enrolled students, post announcements, upload files (up to 50 MB) or add links, take attendance, create tests and enter marks, set the class link and schedule |
-| Admin | either login page, then `admin.html` | Approve teacher requests, change roles, enroll students, assign teachers to courses, see and track website registrations and contact messages |
+| Student | `/student-login` | Their courses, weekly timetable with Google Meet "Join" buttons, announcements, profile and password |
+| Teacher | `/teacher-login` | Their classes and student lists, timetable (add or remove class times), announcements, default class link |
+| Admin | either login page | Approve registrations and create student or teacher accounts, manage roles, enrol students, assign teachers, set timetables, post announcements, read contact messages |
 
-How accounts work:
-- Students create their own account. They see nothing until an admin enrolls them in a course. The Registrations tab has an **Enroll** button once the student has an account with the same email.
-- Teachers *request* an account on the teacher login page. They can't sign in until an admin approves them under **Users & Approvals**.
-- Nobody can change their own role. Access is enforced in the database (row-level security), not only in the page.
-  Files are private: students get a temporary link only for courses they're enrolled in.
+- **Accounts are created by the admin.** There is no public sign-up. In **Registrations**, "Approve & create account" creates the student and enrols them.
+  **Create Account** does the same for anyone. The login details are shown once, with Copy and WhatsApp share buttons. This runs through the `admin-create-user` Edge Function.
+- Access is enforced in the database with row-level security, so a page can't show data that its user isn't allowed to see.
+- **Paid LMS package:** recorded lectures and notes uploads, attendance, and tests and marks are already built. They're switched off in
+  `FEATURES` in `src/content/site.ts`. Set a feature to `true` to turn it on; the pages and menu items appear.
 
-### Setup before going live (required)
-1. **Email for sign-ups and password resets.** Supabase's built-in email only sends to members of your Supabase team,
-   so student sign-ups fail until you add your own email sending. In Resend, verify the client's domain
-   (Domains → Add domain). Then in Supabase → **Authentication → Emails → SMTP Settings**, turn on custom SMTP:
-   host `smtp.resend.com`, port `465`, username `resend`, password = a Resend API key, and a sender address on the verified domain.
-2. **Website address.** In Supabase → **Authentication → URL Configuration**, set **Site URL** to the live site
-   (e.g. `https://aeheducationhub.com`). Under Redirect URLs add `https://aeheducationhub.com/student-login.html`,
-   `https://aeheducationhub.com/teacher-login.html` and `https://aeheducationhub.com/reset-password.html`.
-   Without this, the links in confirmation and reset emails point to the wrong place.
-3. **Admins.** The developer's email is pre-approved, so that account becomes admin automatically when it signs up.
-   To make the client admin: once they've created an account, change their role to `admin` under **Users & Approvals**
-   in the admin panel. To pre-approve another email before sign-up, run in Supabase → SQL Editor:
-   `insert into private.admin_emails values ('client@example.com');`
-   At handover, remove the developer's access: change your own role in the panel (from the client's admin account) and run
-   `delete from private.admin_emails where email = 'your@email.com';`
+## Supabase
+- Project **aeh-education-hub**. The URL and publishable key are in `src/lib/supabase/config.ts`, or can be set with the
+  `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` environment variables. The publishable key is safe in site code.
+  Never put the `service_role` or secret key in the site; only the Edge Functions use it, from their own environment.
+- `supabase/migrations/` holds every database change, so the setup can be rebuilt in another project. `supabase/functions/` holds the Edge Functions:
+  `notify-submission` (email alerts) and `admin-create-user`.
+- Track form submissions in the admin portal, or in Supabase → Table Editor (`registrations`, `contact_messages`).
+- **Free plan:** Supabase pauses free projects after about a week with no activity.
+- **Handover:** the client creates a Supabase organization and invites you. Then go to Project Settings → General → Transfer project. URLs and keys don't change.
 
-Courses come from `js/data.js`. Enrollments and teacher assignments store the course `id`, so don't change
-a course's name in a way that changes its id once students are enrolled in it.
-
+## Going live (checklist)
+1. **Deploy:** on vercel.com, choose Add New → Project and import this GitHub repository. Framework: Next.js; no other settings are needed.
+   Add the environment variable `NEXT_PUBLIC_SITE_URL` with the live address (for example `https://aeheducationhub.com`), then deploy.
+   To use your own domain, go to the Vercel project → Settings → Domains.
+2. **Auth URLs:** in Supabase → Authentication → URL Configuration, set **Site URL** to the live address and add
+   `https://<your-domain>/auth/callback` under Redirect URLs.
+3. **Turn off public sign-ups:** in Supabase → Authentication → Sign In / Providers, turn off "Allow new users to sign up".
+   Admins create every account, so nobody else needs to sign up.
+4. **Email alerts:** sign up at resend.com and create an API key. In Supabase → Edge Functions → Secrets, add `RESEND_API_KEY` and
+   `ALERT_EMAIL` (where alerts go). Until a domain is verified in Resend, it only delivers to the Resend account's own address.
+   After verifying the client's domain, also add `ALERT_FROM`, for example `AEH Website <alerts@clientdomain.com>`.
+5. **Password-reset emails:** in Supabase → Authentication → Emails → SMTP Settings, use host `smtp.resend.com`, port `465`,
+   username `resend`, a Resend API key as the password, and a sender on the verified domain.
+6. **First admin:** in Supabase → Authentication → Users → Add user → Create new user, enter an email that is on the
+   admin allowlist, set a password, and tick "Auto confirm". That account becomes admin. To allow another admin email, run in the SQL Editor:
+   `insert into private.admin_emails values ('client@example.com');`. Otherwise, change a user's role in the admin portal under **Users & Roles**.
