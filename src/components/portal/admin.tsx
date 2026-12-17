@@ -3,6 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { CATEGORIES, courseName, getCourse, getCourses } from "@/lib/courses";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { LOGIN_PATH } from "@/lib/paths";
 import type { Announcement, ContactMessage, CourseTeacher, Enrollment, Profile, Registration, Role } from "@/lib/types";
 import { SITE } from "@/content/site";
 import { ScheduleEditor } from "./Timetable";
@@ -155,7 +156,7 @@ export function AdminEnrollments() {
               </div>
               <button className="btn btn-primary" type="submit" style={{ marginTop: 14 }} disabled={busy}>{busy ? "Please wait…" : "Enroll"}</button>
               <Msg note={note} />
-              <p className="muted" style={{ margin: "10px 0 0", fontSize: ".85rem" }}>Students must create an account on the Student Login page before they can be enrolled.</p>
+              {!students.length && <p className="muted" style={{ margin: "10px 0 0", fontSize: ".85rem" }}>No students yet. Create one under <b>Create Account</b>, or approve a registration.</p>}
             </form>
             <h2 style={{ marginTop: 34 }}>All Enrollments <small className="muted">{enr.length}</small></h2>
             {enr.length ? (
@@ -179,8 +180,12 @@ export function AdminEnrollments() {
 
 export function AdminTeachers() {
   const q = useAsync(async () => {
-    const [users, ct] = await Promise.all([allProfiles(), sb().from("course_teachers").select("*").then(must) as Promise<CourseTeacher[]>]);
-    return { users, ct };
+    const [users, ct, enr] = await Promise.all([
+      allProfiles(),
+      sb().from("course_teachers").select("*").then(must) as Promise<CourseTeacher[]>,
+      sb().from("enrollments").select("course_id, status").then(must) as Promise<Pick<Enrollment, "course_id" | "status">[]>,
+    ]);
+    return { users, ct, enr };
   }, []);
   const [note, setNote] = useState<Note>(null);
   const [busy, run] = useBusy();
@@ -203,9 +208,11 @@ export function AdminTeachers() {
 
   return (
     <Loaded q={q}>
-      {({ users, ct }) => {
+      {({ users, ct, enr }) => {
         const by = Object.fromEntries(users.map((u) => [u.id, u]));
-        const teachers = users.filter((u) => u.role !== "student");
+        const teachers = users.filter((u) => u.role === "teacher").sort((a, b) => (a.full_name ?? "").localeCompare(b.full_name ?? ""));
+        const students = (course: string) => enr.filter((e) => e.course_id === course && e.status === "active").length;
+        const courses = (teacher: string) => ct.filter((t) => t.teacher_id === teacher).length;
         return (
           <>
             <h2>Assign a Teacher to a Course</h2>
@@ -215,7 +222,7 @@ export function AdminTeachers() {
                   <label htmlFor="t-teacher">Teacher</label>
                   <select id="t-teacher" name="teacher" required defaultValue="">
                     <option value="">Select a teacher</option>
-                    {teachers.map((t) => <option key={t.id} value={t.id}>{t.full_name || t.email} ({t.role})</option>)}
+                    {teachers.map((t) => <option key={t.id} value={t.id}>{t.full_name || t.email} · {courses(t.id)} course{courses(t.id) === 1 ? "" : "s"}</option>)}
                   </select>
                 </div>
                 <div>
@@ -225,14 +232,14 @@ export function AdminTeachers() {
               </div>
               <button className="btn btn-primary" type="submit" style={{ marginTop: 14 }} disabled={busy}>{busy ? "Please wait…" : "Assign"}</button>
               <Msg note={note} />
-              {!teachers.length && <p className="muted" style={{ margin: "10px 0 0", fontSize: ".85rem" }}>No teachers yet. Teachers request an account on the Teacher Login page, then you approve them under Users &amp; Approvals.</p>}
+              {!teachers.length && <p className="muted" style={{ margin: "10px 0 0", fontSize: ".85rem" }}>No teachers yet. Create a teacher under <b>Create Account</b> (choose the Teacher role).</p>}
             </form>
             <h2 style={{ marginTop: 34 }}>Current Assignments</h2>
             {ct.length ? (
-              <DataTable heads={["Course", "Teacher", ""]}>
+              <DataTable heads={["Course", "Teacher", "Students enrolled", ""]}>
                 {[...ct].sort((a, b) => courseName(a.course_id).localeCompare(courseName(b.course_id))).map((t) => (
                   <tr key={t.course_id + t.teacher_id}>
-                    <td>{courseName(t.course_id)}</td><td><Person p={by[t.teacher_id]} /></td>
+                    <td>{courseName(t.course_id)}</td><td><Person p={by[t.teacher_id]} /></td><td>{students(t.course_id)}</td>
                     <td><button className="btn btn-outline btn-sm" onClick={() => remove(t)}>Remove</button></td>
                   </tr>
                 ))}
@@ -357,7 +364,7 @@ export function CreateAccount({ from, onDone, onClose }: { from?: Registration; 
   };
 
   if (done) {
-    const portal = done.role === "teacher" ? "teacher-login" : "student-login";
+    const portal = LOGIN_PATH[done.role as Role].slice(1);
     const msg = `Assalam o Alaikum ${done.name}! Your AEH Education Hub ${done.role} account is ready.\nLog in: ${SITE.url}/${portal}\nEmail: ${done.email}\nPassword: ${done.password}\nPlease change your password after logging in (My Profile).`;
     return (
       <div className="card">

@@ -1,3 +1,4 @@
+import { loginFor } from "@/lib/paths";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
@@ -20,7 +21,7 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (!user && path.startsWith("/portal")) {
     const url = request.nextUrl.clone();
-    url.pathname = path.startsWith("/portal/student") ? "/student-login" : "/teacher-login";
+    url.pathname = loginFor(path);
     url.search = "";
     return NextResponse.redirect(url);
   }
@@ -28,5 +29,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/portal/:path*", "/student-login", "/teacher-login", "/reset-password", "/auth/:path*"],
+  matcher: ["/portal/:path*", "/student-login", "/teacher-login", "/admin-login", "/reset-password", "/auth/:path*"],
 };

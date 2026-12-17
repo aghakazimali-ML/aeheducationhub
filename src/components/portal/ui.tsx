@@ -30,7 +30,7 @@ export function must<T>({ data, error }: { data: T | null; error: unknown }): T 
   return data as T;
 }
 
-export type Note = { text: string; error?: boolean } | null;
+export type Note = { text: string; error?: boolean; link?: string } | null;
 
 export function Msg({ note }: { note: Note }) {
   return <div className={`form-msg${note ? " show" : ""}${note?.error ? " error" : ""}`} role="status">{note?.text}</div>;

@@ -2,13 +2,14 @@ import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { getProfile, PORTAL_HOME } from "@/lib/auth";
 import type { Role } from "@/lib/types";
+import { LOGIN_PATH } from "@/lib/paths";
 import { MeProvider } from "@/components/portal/context";
 
-const ALLOWED: Record<Role, Role[]> = { student: ["student"], teacher: ["teacher", "admin"], admin: ["admin"] };
+const ALLOWED: Record<Role, Role[]> = { student: ["student"], teacher: ["teacher"], admin: ["admin"] };
 
 async function Gate({ kind, children }: { kind: Role; children: ReactNode }) {
   const me = await getProfile();
-  if (!me) redirect(kind === "student" ? "/student-login" : "/teacher-login");
+  if (!me) redirect(LOGIN_PATH[kind]);
   if (!ALLOWED[kind].includes(me.role)) redirect(PORTAL_HOME[me.role]);
   return <MeProvider me={me}>{children}</MeProvider>;
 }

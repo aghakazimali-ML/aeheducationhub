@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { LOGIN_PATH } from "@/lib/paths";
 import { useMe } from "./context";
 
 export type NavLink = { href: string; label: string };
@@ -17,7 +18,7 @@ export function PortalShell({ kind, nav, toolbar, children }: { kind: keyof type
 
   async function signOut() {
     await supabaseBrowser().auth.signOut();
-    router.replace(kind === "student" ? "/student-login" : "/teacher-login");
+    router.replace(LOGIN_PATH[kind]);
     router.refresh();
   }
 

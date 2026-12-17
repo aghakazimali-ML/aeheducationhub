@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Profile, Role } from "@/lib/types";
+import { LOGIN_PATH } from "@/lib/paths";
 import { friendly, Msg, useBusy, type Note } from "./ui";
 
 const HOME: Record<Role, string> = { student: "/portal/student", teacher: "/portal/teacher", admin: "/portal/admin" };
@@ -30,9 +31,14 @@ const SIDE = {
     title: "Teacher Portal", text: "Manage your classes, students and timetable.",
     points: ["See your classes and student lists", "Set your weekly timetable and class link", "Post announcements", "Manage your profile"],
   },
+  admin: {
+    title: "Admin Portal", text: "Run AEH Education Hub: registrations, accounts, courses and timetables.",
+    points: ["Approve registrations and create accounts", "Enrol students and assign teachers", "Set timetables and post announcements", "Read contact messages"],
+  },
 };
+const LABEL: Record<Role, string> = { student: "Student", teacher: "Teacher", admin: "Admin" };
 
-export function Login({ role }: { role: "student" | "teacher" }) {
+export function Login({ role }: { role: Role }) {
   const router = useRouter();
   const params = useSearchParams();
   const [panel, setPanel] = useState<Panel>("signin");
@@ -59,6 +65,10 @@ export function Login({ role }: { role: "student" | "teacher" }) {
       if (role === "teacher" && isPendingTeacher(p)) {
         await sb.auth.signOut();
         return setNote({ text: "Your teacher account is waiting for approval by AEH Education Hub. You'll be able to sign in here once it's approved.", error: true });
+      }
+      if (p.role !== role) {
+        await sb.auth.signOut();
+        return setNote({ text: `This is ${p.role === "admin" ? "an" : "a"} ${p.role} account. Please sign in on the ${LABEL[p.role]} login page.`, error: true, link: LOGIN_PATH[p.role] });
       }
       router.replace(HOME[p.role]);
       router.refresh();
@@ -92,8 +102,9 @@ export function Login({ role }: { role: "student" | "teacher" }) {
           <h2>Welcome back</h2>
           <p className="muted" style={{ marginTop: -6 }}>Log in to your {role} portal.</p>
           <nav className="auth-tabs" aria-label="Portal">
-            <Link className={`auth-tab${role === "student" ? " active" : ""}`} href="/student-login" aria-current={role === "student" ? "page" : undefined}>Student</Link>
-            <Link className={`auth-tab${role === "teacher" ? " active" : ""}`} href="/teacher-login" aria-current={role === "teacher" ? "page" : undefined}>Teacher</Link>
+            {(["student", "teacher", "admin"] as const).map((r) => (
+              <Link key={r} className={`auth-tab${role === r ? " active" : ""}`} href={LOGIN_PATH[r]} aria-current={role === r ? "page" : undefined}>{LABEL[r]}</Link>
+            ))}
           </nav>
           {panel === "signin" && (
             <form onSubmit={signIn} key="signin">
@@ -112,8 +123,11 @@ export function Login({ role }: { role: "student" | "teacher" }) {
             </form>
           )}
           <Msg note={note} />
+          {note?.link && <p style={{ textAlign: "center", marginTop: 8 }}><Link className="btn btn-outline btn-sm" href={note.link}>Go to the {LABEL[(Object.keys(LOGIN_PATH) as Role[]).find((r) => LOGIN_PATH[r] === note.link)!]} login</Link></p>}
           <p style={{ fontSize: ".88rem", color: "var(--muted)", marginTop: 20, textAlign: "center" }}>
-            {role === "teacher"
+            {role === "admin"
+              ? <>For AEH Education Hub staff only.</>
+              : role === "teacher"
               ? <>Teacher accounts are created by the AEH admin. <Link href="/contact">Contact us</Link> if you need access.</>
               : <>New here? <Link href="/register">Register as a student</Link>. Your account is created once the admin approves your registration.</>}
           </p>

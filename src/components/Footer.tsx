@@ -41,7 +41,7 @@ export function Footer() {
               <li><a className="contact-item" href={SITE.social.instagram} target="_blank" rel="noopener noreferrer"><span className="icon"><SocialIcon network="instagram" /></span><span>{SITE.instagramHandle}</span></a></li>
             </ul>
             <p style={{ marginTop: 14 }}>
-              <Link href="/student-login">Student Portal</Link> · <Link href="/teacher-login">Teacher Portal</Link>
+              <Link href="/student-login">Student Portal</Link> · <Link href="/teacher-login">Teacher Portal</Link> · <Link href="/admin-login">Admin</Link>
             </p>
           </div>
         </div>
