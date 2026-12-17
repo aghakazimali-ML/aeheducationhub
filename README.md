@@ -70,9 +70,12 @@ How accounts work:
    (e.g. `https://aeheducationhub.com`). Under Redirect URLs add `https://aeheducationhub.com/student-login.html`,
    `https://aeheducationhub.com/teacher-login.html` and `https://aeheducationhub.com/reset-password.html`.
    Without this, the links in confirmation and reset emails point to the wrong place.
-3. **First admin.** The client creates an account on the student login page. Then in Supabase → **SQL Editor**, run
-   (with their email): `update public.profiles set role = 'admin' where email = 'client@example.com';`
-   Once one admin exists, more admins can be made from the admin panel.
+3. **Admins.** The developer's email is pre-approved, so that account becomes admin automatically when it signs up.
+   To make the client admin: once they've created an account, change their role to `admin` under **Users & Approvals**
+   in the admin panel. To pre-approve another email before sign-up, run in Supabase → SQL Editor:
+   `insert into private.admin_emails values ('client@example.com');`
+   At handover, remove the developer's access: change your own role in the panel (from the client's admin account) and run
+   `delete from private.admin_emails where email = 'your@email.com';`
 
 Courses come from `js/data.js`. Enrollments and teacher assignments store the course `id`, so don't change
 a course's name in a way that changes its id once students are enrolled in it.
