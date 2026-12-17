@@ -10,6 +10,12 @@ const SITE = {
   whatsapp: "923000000000",                // PLACEHOLDER (digits only)
   address: "Online classes — available across Pakistan and abroad",
   hours: "Mon – Sat, 9:00 AM – 9:00 PM (PKT)",
+  // Supabase project that stores form submissions. The publishable key is meant to be public:
+  // database security rules only let visitors add submissions, never read them.
+  supabase: {
+    url: "https://gyhzohizsifqhpfsoimg.supabase.co",
+    key: "sb_publishable_-bOAowD0SdtG9M1Jk_s2ew_tYSkMRCs"
+  },
   social: {
     facebook: "https://facebook.com/",     // PLACEHOLDER
     instagram: "https://instagram.com/",   // PLACEHOLDER

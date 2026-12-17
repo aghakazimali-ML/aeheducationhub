@@ -247,7 +247,7 @@
       <div class="grid grid-3">${COURSES.filter((x) => x.category === c.category && x.id !== c.id).slice(0, 3).map(courseCard).join("")}</div>`;
   }
 
-  /* ---------- Forms (front-end only; connect to a backend or form service to receive data) ---------- */
+  /* ---------- Forms: registration and contact submissions are saved to Supabase ---------- */
   function initForms() {
     const reg = $("#register-form");
     if (reg) {
@@ -258,20 +258,53 @@
       const pre = params.get("course") || params.get("workshop");
       if (pre) sel.value = pre;
     }
+    const val = (form, name) => (form.elements[name] ? form.elements[name].value.trim() : "") || null;
+    const builders = {
+      register: (f) => {
+        const id = val(f, "course"), item = COURSES.find((c) => c.id === id) || WORKSHOPS.find((w) => w.id === id);
+        return ["registrations", { student_name: val(f, "name"), parent_name: val(f, "parent"), email: val(f, "email"), phone: val(f, "phone"),
+          class_level: val(f, "class"), city: val(f, "city"), course_id: id, course_name: item ? item.name || item.title : null,
+          preferred_time: val(f, "time"), source: val(f, "source"), notes: val(f, "notes") }];
+      },
+      contact: (f) => ["contact_messages", { name: val(f, "name"), email: val(f, "email"), phone: val(f, "phone"), subject: val(f, "subject"), message: val(f, "message") }]
+    };
+    const THANKS = {
+      register: "Thank you for registering! Our team will contact you within 24 hours to confirm your enrolment.",
+      contact: "Thank you for your message! We will get back to you shortly."
+    };
+    const FAIL = `Sorry, we couldn't send your form. Please check your connection and try again, or email us at ${SITE.email}.`;
+
+    async function save(table, row) {
+      const res = await fetch(`${SITE.supabase.url}/rest/v1/${table}`, {
+        method: "POST",
+        headers: { apikey: SITE.supabase.key, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify(row)
+      });
+      if (!res.ok) throw new Error(`Save failed (${res.status}): ${await res.text()}`);
+    }
+
     document.querySelectorAll("form[data-form]").forEach((form) => {
-      form.addEventListener("submit", (e) => {
+      form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const msg = form.querySelector(".form-msg");
+        const show = (text, error) => { msg.className = "form-msg show" + (error ? " error" : ""); msg.textContent = text; };
         if (!form.checkValidity()) { form.reportValidity(); return; }
         const kind = form.dataset.form;
-        const text = {
-          register: "Thank you for registering! Our team will contact you within 24 hours to confirm your enrolment.",
-          contact: "Thank you for your message! We will get back to you shortly.",
-          login: "The portal is coming soon. Please contact AEH Education Hub for access details."
-        }[kind];
-        msg.className = "form-msg show" + (kind === "login" ? " error" : "");
-        msg.textContent = text;
-        if (kind !== "login") form.reset();
+        if (kind === "login") { show("The portal is coming soon. Please contact AEH Education Hub for access details.", true); return; }
+        if (form.elements.website && form.elements.website.value) { show(THANKS[kind]); form.reset(); return; } // spam bot filled the hidden field
+        const btn = form.querySelector('button[type="submit"]'), label = btn.textContent;
+        btn.disabled = true; btn.textContent = "Sending…";
+        try {
+          const [table, row] = builders[kind](form);
+          await save(table, row);
+          show(THANKS[kind]);
+          form.reset();
+        } catch (err) {
+          console.error(err);
+          show(FAIL, true);
+        } finally {
+          btn.disabled = false; btn.textContent = label;
+        }
       });
     });
   }
