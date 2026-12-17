@@ -31,14 +31,10 @@ const SIDE = {
     title: "Teacher Portal", text: "Manage your classes, students and timetable.",
     points: ["See your classes and student lists", "Set your weekly timetable and class link", "Post announcements", "Manage your profile"],
   },
-  admin: {
-    title: "Admin Portal", text: "Run AEH Education Hub: registrations, accounts, courses and timetables.",
-    points: ["Approve registrations and create accounts", "Enrol students and assign teachers", "Set timetables and post announcements", "Read contact messages"],
-  },
 };
-const LABEL: Record<Role, string> = { student: "Student", teacher: "Teacher", admin: "Admin" };
+const LABEL = { student: "Student", teacher: "Teacher" };
 
-export function Login({ role }: { role: Role }) {
+export function Login({ role }: { role: "student" | "teacher" }) {
   const router = useRouter();
   const params = useSearchParams();
   const [panel, setPanel] = useState<Panel>("signin");
@@ -66,9 +62,9 @@ export function Login({ role }: { role: Role }) {
         await sb.auth.signOut();
         return setNote({ text: "Your teacher account is waiting for approval by AEH Education Hub. You'll be able to sign in here once it's approved.", error: true });
       }
-      if (p.role !== role) {
+      if (p.role !== role && !(role === "teacher" && p.role === "admin")) {
         await sb.auth.signOut();
-        return setNote({ text: `This is ${p.role === "admin" ? "an" : "a"} ${p.role} account. Please sign in on the ${LABEL[p.role]} login page.`, error: true, link: LOGIN_PATH[p.role] });
+        return setNote({ text: `This is ${p.role === "admin" ? "an" : "a"} ${p.role} account. Please sign in on the ${p.role === "student" ? "Student" : "Teacher"} login page.`, error: true, link: LOGIN_PATH[p.role] });
       }
       router.replace(HOME[p.role]);
       router.refresh();
@@ -102,7 +98,7 @@ export function Login({ role }: { role: Role }) {
           <h2>Welcome back</h2>
           <p className="muted" style={{ marginTop: -6 }}>Log in to your {role} portal.</p>
           <nav className="auth-tabs" aria-label="Portal">
-            {(["student", "teacher", "admin"] as const).map((r) => (
+            {(["student", "teacher"] as const).map((r) => (
               <Link key={r} className={`auth-tab${role === r ? " active" : ""}`} href={LOGIN_PATH[r]} aria-current={role === r ? "page" : undefined}>{LABEL[r]}</Link>
             ))}
           </nav>
@@ -123,11 +119,9 @@ export function Login({ role }: { role: Role }) {
             </form>
           )}
           <Msg note={note} />
-          {note?.link && <p style={{ textAlign: "center", marginTop: 8 }}><Link className="btn btn-outline btn-sm" href={note.link}>Go to the {LABEL[(Object.keys(LOGIN_PATH) as Role[]).find((r) => LOGIN_PATH[r] === note.link)!]} login</Link></p>}
+          {note?.link && <p style={{ textAlign: "center", marginTop: 8 }}><Link className="btn btn-outline btn-sm" href={note.link}>Go to the {note.link === LOGIN_PATH.student ? "Student" : "Teacher"} login</Link></p>}
           <p style={{ fontSize: ".88rem", color: "var(--muted)", marginTop: 20, textAlign: "center" }}>
-            {role === "admin"
-              ? <>For AEH Education Hub staff only.</>
-              : role === "teacher"
+            {role === "teacher"
               ? <>Teacher accounts are created by the AEH admin. <Link href="/contact">Contact us</Link> if you need access.</>
               : <>New here? <Link href="/register">Register as a student</Link>. Your account is created once the admin approves your registration.</>}
           </p>

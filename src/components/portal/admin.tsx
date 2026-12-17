@@ -45,7 +45,7 @@ function CourseOptions() {
 function StatusSelect({ value, options, save }: { value: string; options: string[]; save: (v: string) => PromiseLike<{ error: unknown }> }) {
   const [v, setV] = useState(value);
   return (
-    <select style={{ width: "auto", padding: "6px 10px" }} value={v} aria-label="Status" onChange={async (e) => {
+    <select className="select-sm" value={v} aria-label="Status" onChange={async (e) => {
       const next = e.target.value, prev = v;
       setV(next);
       const { error } = await save(next);
@@ -93,7 +93,7 @@ export function AdminUsers() {
                 <tr key={u.id}>
                   <td><Person p={u} /></td><td>{u.phone || "—"}</td><td>{fmtDate(u.created_at)}</td>
                   <td>
-                    <select style={{ width: "auto", padding: "6px 10px" }} value={u.role} disabled={u.id === me.id} aria-label={`Role for ${u.email}`}
+                    <select className="select-sm" value={u.role} disabled={u.id === me.id} aria-label={`Role for ${u.email}`}
                       onChange={(e) => setRole(u.id, e.target.value as Role)}>
                       {["student", "teacher", "admin"].map((r) => <option key={r}>{r}</option>)}
                     </select>
