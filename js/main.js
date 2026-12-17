@@ -290,7 +290,6 @@
         const show = (text, error) => { msg.className = "form-msg show" + (error ? " error" : ""); msg.textContent = text; };
         if (!form.checkValidity()) { form.reportValidity(); return; }
         const kind = form.dataset.form;
-        if (kind === "login") { show("The portal is coming soon. Please contact AEH Education Hub for access details.", true); return; }
         if (form.elements.website && form.elements.website.value) { show(THANKS[kind]); form.reset(); return; } // spam bot filled the hidden field
         const btn = form.querySelector('button[type="submit"]'), label = btn.textContent;
         btn.disabled = true; btn.textContent = "Sending…";

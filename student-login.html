@@ -19,18 +19,41 @@
       <div class="login-side">
         <img src="assets/logo.jpg" alt="AEH logo">
         <h2>Student Portal</h2><p>Access your classes, recorded lectures, notes and progress reports in one place.</p>
-        <ul class="check-list" style="color:var(--blush)"><li>Join live classes</li><li>Watch recorded lectures</li><li>Download notes & past papers</li><li>Track your progress</li></ul>
+        <ul class="check-list" style="color:var(--blush)"><li>Join live classes</li><li>Watch recorded lectures</li><li>Download notes & past papers</li><li>Track your marks and attendance</li></ul>
       </div>
-      <div class="login-form">
-        <form data-form="login" novalidate>
-          <h2>Student Login</h2><p style="color:var(--muted)">Sign in to your AEH account.</p>
-          <label for="l-user">Email or student ID</label><input id="l-user" name="user" required autocomplete="username">
-          <label for="l-pass">Password</label><input id="l-pass" name="password" type="password" required autocomplete="current-password">
-          <div class="row"><label><input type="checkbox"> Remember me</label><a href="contact.html">Forgot password?</a></div>
-          <button class="btn btn-primary" type="submit">Log In</button>
-          <div class="form-msg" role="status"></div>
-          <p style="font-size:.88rem;color:var(--muted);margin-top:20px;text-align:center">New to AEH? <a href="register.html">Register now</a></p>
-        </form>
+      <div class="login-form" data-portal="login" data-role="student">
+        <div style="width:min(420px,100%)">
+          <h2>Student Login</h2>
+          <div class="auth-tabs"><button class="auth-tab active" data-panel="signin" type="button">Sign in</button><button class="auth-tab" data-panel="signup" type="button">Create account</button></div>
+
+          <form id="signin-form" class="auth-panel" data-panel="signin" novalidate>
+            <label for="si-email">Email</label><input id="si-email" name="email" type="email" required autocomplete="username">
+            <label for="si-pass">Password</label><input id="si-pass" name="password" type="password" required autocomplete="current-password">
+            <div class="row"><span></span><a href="#" data-goto="forgot">Forgot password?</a></div>
+            <button class="btn btn-primary" type="submit">Sign in</button>
+            <div class="form-msg" role="status"></div>
+          </form>
+
+          <form id="signup-form" class="auth-panel" data-panel="signup" novalidate hidden>
+            <p class="muted" style="font-size:.9rem">Create your student account. Once AEH confirms your registration, your courses appear in your portal.</p>
+            <label for="su-name">Full name</label><input id="su-name" name="full_name" required maxlength="120" autocomplete="name">
+            <label for="su-phone">Phone / WhatsApp</label><input id="su-phone" name="phone" type="tel" maxlength="40" autocomplete="tel">
+            <label for="su-email">Email</label><input id="su-email" name="email" type="email" required autocomplete="email">
+            <label for="su-pass">Password (at least 8 characters)</label><input id="su-pass" name="password" type="password" minlength="8" required autocomplete="new-password">
+            <label for="su-confirm">Confirm password</label><input id="su-confirm" name="confirm" type="password" minlength="8" required autocomplete="new-password">
+            <button class="btn btn-primary" type="submit" style="margin-top:20px">Create account</button>
+            <div class="form-msg" role="status"></div>
+          </form>
+
+          <form id="forgot-form" class="auth-panel" data-panel="forgot" novalidate hidden>
+            <p class="muted" style="font-size:.9rem">Enter your account email and we'll send you a link to set a new password.</p>
+            <label for="fp-email">Email</label><input id="fp-email" name="email" type="email" required autocomplete="email">
+            <button class="btn btn-primary" type="submit" style="margin-top:20px">Send reset link</button>
+            <div class="row"><a href="#" data-goto="signin">Back to sign in</a><span></span></div>
+            <div class="form-msg" role="status"></div>
+          </form>
+          <p style="font-size:.88rem;color:var(--muted);margin-top:20px;text-align:center">New to AEH? <a href="register.html">Register for a course</a> · Teacher? <a href="teacher-login.html">Teacher login</a></p>
+        </div>
       </div>
     </section>
 
@@ -38,5 +61,7 @@
   <div id="site-footer"></div>
   <script src="js/data.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/vendor/supabase.js"></script>
+  <script src="js/portal.js"></script>
 </body>
 </html>

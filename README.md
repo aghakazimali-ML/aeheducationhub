@@ -13,7 +13,7 @@ Entries marked `PLACEHOLDER` are sample content and should be replaced with real
 ## Pages
 `index.html` home · `courses.html` all courses with search/filters/sort · `a-levels.html` · `o-levels.html` ·
 `fsc-matric.html` · `course.html?id=…` page for each course · `workshops.html` · `about.html` · `contact.html` ·
-`register.html` · `student-login.html` · `teacher-login.html`
+`register.html` · `student-login.html` · `teacher-login.html` · `student-portal.html` · `teacher-portal.html` · `admin.html` · `reset-password.html`
 
 ## Form submissions (Supabase)
 The registration and contact forms save to the Supabase project **aeh-education-hub**
@@ -46,5 +46,34 @@ Resend account itself. So either sign up to Resend with the client's email, or v
 Nothing is lost while alerts are off: submissions made before the secrets are added are emailed (up to 20 at a time)
 the next time someone submits a form. If an email fails it's retried the same way. The `notified_at` column shows when each was emailed.
 
-## Not yet connected
-The student and teacher logins are pages only; real portals need Supabase Auth and a dashboard, which can be built on this same project.
+## Student, teacher and admin portals
+Logins use Supabase Auth on the same project.
+
+| Who | Signs in at | Can do |
+|---|---|---|
+| Student | `student-login.html`, then `student-portal.html` | See their courses, live class link and schedule, announcements, recorded lectures and notes, marks and attendance; edit profile; change password |
+| Teacher | `teacher-login.html`, then `teacher-portal.html` | For courses they're assigned to: see enrolled students, post announcements, upload files (up to 50 MB) or add links, take attendance, create tests and enter marks, set the class link and schedule |
+| Admin | either login page, then `admin.html` | Approve teacher requests, change roles, enroll students, assign teachers to courses, see and track website registrations and contact messages |
+
+How accounts work:
+- Students create their own account. They see nothing until an admin enrolls them in a course. The Registrations tab has an **Enroll** button once the student has an account with the same email.
+- Teachers *request* an account on the teacher login page. They can't sign in until an admin approves them under **Users & Approvals**.
+- Nobody can change their own role. Access is enforced in the database (row-level security), not only in the page.
+  Files are private: students get a temporary link only for courses they're enrolled in.
+
+### Setup before going live (required)
+1. **Email for sign-ups and password resets.** Supabase's built-in email only sends to members of your Supabase team,
+   so student sign-ups fail until you add your own email sending. In Resend, verify the client's domain
+   (Domains → Add domain). Then in Supabase → **Authentication → Emails → SMTP Settings**, turn on custom SMTP:
+   host `smtp.resend.com`, port `465`, username `resend`, password = a Resend API key, and a sender address on the verified domain.
+2. **Website address.** In Supabase → **Authentication → URL Configuration**, set **Site URL** to the live site
+   (e.g. `https://aeheducationhub.com`). Under Redirect URLs add `https://aeheducationhub.com/student-login.html`,
+   `https://aeheducationhub.com/teacher-login.html` and `https://aeheducationhub.com/reset-password.html`.
+   Without this, the links in confirmation and reset emails point to the wrong place.
+3. **First admin.** The client creates an account on the student login page. Then in Supabase → **SQL Editor**, run
+   (with their email): `update public.profiles set role = 'admin' where email = 'client@example.com';`
+   Once one admin exists, more admins can be made from the admin panel.
+
+Courses come from `js/data.js`. Enrollments and teacher assignments store the course `id`, so don't change
+a course's name in a way that changes its id once students are enrolled in it.
+
