@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Login | AEH Education Hub</title>
+  <meta name="description" content="Teacher portal login for AEH Education Hub.">
+  <link rel="icon" href="assets/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="teacher-login">
+  <div id="site-header"></div>
+  <main>
+
+    <section class="login-wrap">
+      <div class="login-side">
+        <img src="assets/logo.jpg" alt="AEH logo">
+        <h2>Teacher Portal</h2><p>Manage your classes, upload resources and track student progress.</p>
+        <ul class="check-list" style="color:var(--blush)"><li>Manage class schedules</li><li>Upload lectures & resources</li><li>Mark attendance & tests</li><li>View student reports</li></ul>
+      </div>
+      <div class="login-form">
+        <form data-form="login" novalidate>
+          <h2>Teacher Login</h2><p style="color:var(--muted)">Sign in to your AEH account.</p>
+          <label for="l-user">Email or teacher ID</label><input id="l-user" name="user" required autocomplete="username">
+          <label for="l-pass">Password</label><input id="l-pass" name="password" type="password" required autocomplete="current-password">
+          <div class="row"><label><input type="checkbox"> Remember me</label><a href="contact.html">Forgot password?</a></div>
+          <button class="btn btn-primary" type="submit">Log In</button>
+          <div class="form-msg" role="status"></div>
+          <p style="font-size:.88rem;color:var(--muted);margin-top:20px;text-align:center">Want to teach at AEH? <a href="contact.html">Get in touch</a></p>
+        </form>
+      </div>
+    </section>
+
+  </main>
+  <div id="site-footer"></div>
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register | AEH Education Hub</title>
+  <meta name="description" content="Register for a course or workshop at AEH Education Hub.">
+  <link rel="icon" href="assets/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="register">
+  <div id="site-header"></div>
+  <main>
+
+    <section class="page-banner"><div class="container"><div class="breadcrumb"><a href="index.html">Home</a> / Register</div><h1>Registration</h1><p>Register for a course or workshop. Our team will contact you to confirm your enrolment.</p></div></section>
+    <section class="section"><div class="container">
+      <form class="card form-card" id="register-form" data-form="register" novalidate>
+        <h2>Student Registration</h2>
+        <div class="form-grid">
+          <div><label for="r-name">Student full name *</label><input id="r-name" name="name" required></div>
+          <div><label for="r-parent">Parent / guardian name</label><input id="r-parent" name="parent"></div>
+          <div><label for="r-email">Email *</label><input id="r-email" name="email" type="email" required></div>
+          <div><label for="r-phone">Phone / WhatsApp *</label><input id="r-phone" name="phone" type="tel" required></div>
+          <div><label for="r-class">Current class / grade *</label><input id="r-class" name="class" placeholder="e.g. O Level Year 2, Grade 9" required></div>
+          <div><label for="r-city">City / country</label><input id="r-city" name="city"></div>
+          <div class="full"><label for="reg-course">Course or workshop *</label><select id="reg-course" name="course" required></select></div>
+          <div><label for="r-time">Preferred class time</label><select id="r-time" name="time"><option>Morning</option><option>Afternoon</option><option>Evening</option><option>Weekend</option></select></div>
+          <div><label for="r-how">How did you hear about us?</label><select id="r-how" name="source"><option>Social media</option><option>Friend or family</option><option>School</option><option>Search engine</option><option>Other</option></select></div>
+          <div class="full"><label for="r-notes">Anything we should know?</label><textarea id="r-notes" name="notes" rows="4"></textarea></div>
+        </div>
+        <button class="btn btn-primary" type="submit" style="margin-top:18px">Submit Registration</button>
+        <div class="form-msg" role="status"></div>
+      </form>
+    </div></section>
+
+  </main>
+  <div id="site-footer"></div>
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
