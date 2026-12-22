@@ -9,7 +9,7 @@ import { SITE } from "@/content/site";
 import { ScheduleEditor } from "./Timetable";
 import { useMe } from "./context";
 import { PortalShell } from "./Shell";
-import { DataTable, Empty, fmtDate, friendly, Loaded, Msg, must, useAsync, useBusy, type Note } from "./ui";
+import { DataTable, Empty, fmtDate, friendly, Linkify, Loaded, Msg, must, useAsync, useBusy, type Note } from "./ui";
 
 const NAV = [
   { href: "/portal/admin/registrations", label: "Registrations" },
@@ -18,6 +18,7 @@ const NAV = [
   { href: "/portal/admin/enrollments", label: "Enrollments" },
   { href: "/portal/admin/teachers", label: "Teacher Assignments" },
   { href: "/portal/admin/timetable", label: "Timetable" },
+  { href: "/portal/admin/live", label: "Live Classes" },
   { href: "/portal/admin/announcements", label: "Announcements" },
   { href: "/portal/admin/messages", label: "Messages" },
   { href: "/portal/admin/profile", label: "My Profile" },
@@ -426,7 +427,7 @@ export function AdminTimetable() {
   return (
     <>
       <h2>Timetable</h2>
-      <p className="muted">Set weekly class times and Google Meet links for any course. Teachers can also manage their own courses.</p>
+      <p className="muted">Set weekly class times, Google Meet or Zoom links and email reminders for any course. Teachers can also manage their own courses.</p>
       <div className="portal-toolbar card">
         <label htmlFor="tt-course">Course</label>
         <select id="tt-course" value={course} onChange={(e) => setCourse(e.target.value)}><CourseOptions /></select>
@@ -486,7 +487,7 @@ export function AdminAnnouncements() {
           {rows.length ? rows.map((a) => (
             <article className="card announcement" key={a.id}>
               <span className="badge">{courseName(a.course_id)}</span>
-              <h3>{a.title}</h3><p>{a.body}</p>
+              <h3>{a.title}</h3><p style={{ whiteSpace: "pre-wrap" }}><Linkify text={a.body} /></p>
               <div className="btn-row"><small className="muted">{fmtDate(a.created_at)}</small><button className="btn btn-outline btn-sm" onClick={() => remove(a.id)}>Delete</button></div>
             </article>
           )) : <Empty title="No announcements yet">Announcements appear on students&apos; portals.</Empty>}

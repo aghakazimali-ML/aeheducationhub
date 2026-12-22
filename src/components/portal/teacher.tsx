@@ -9,7 +9,7 @@ import { useMe } from "./context";
 import { loadSlots, ScheduleEditor, WeekView } from "./Timetable";
 import { BUCKET, ResourceItem } from "./Resources";
 import { PortalShell } from "./Shell";
-import { DataTable, Empty, fmtDate, friendly, KINDS, Loaded, Msg, must, today, useAsync, useBusy, type Note } from "./ui";
+import { DataTable, Empty, fmtDate, friendly, KINDS, Linkify, Loaded, Msg, must, today, useAsync, useBusy, type Note } from "./ui";
 
 const NAV = [
   { href: "/portal/teacher", label: "My Classes & Students" },
@@ -129,7 +129,7 @@ function Announcements({ course }: { course: string }) {
       <Loaded q={q}>
         {(rows) => rows.length ? rows.map((a) => (
           <article className="card announcement" key={a.id}>
-            <h3>{a.title}</h3><p>{a.body}</p>
+            <h3>{a.title}</h3><p style={{ whiteSpace: "pre-wrap" }}><Linkify text={a.body} /></p>
             <div className="btn-row"><small className="muted">{fmtDate(a.created_at)}</small><button className="btn btn-outline btn-sm" onClick={() => remove(a.id)}>Delete</button></div>
           </article>
         )) : <Empty title="No announcements yet">Posts you make here are shown to all students in this course.</Empty>}
@@ -402,7 +402,7 @@ function Settings({ course }: { course: string }) {
       <Loaded q={{ ...q, data: q.loading ? undefined : q.data ?? ({} as Partial<CourseSettings>) }}>
         {(s) => (
           <form className="card form-card" style={{ maxWidth: "none" }} onSubmit={save}>
-            <label htmlFor="s-url">Google Meet class link (used for every class unless a class has its own link)</label>
+            <label htmlFor="s-url">Google Meet or Zoom class link (used for every class unless a class has its own link)</label>
             <input id="s-url" name="meeting_url" type="url" placeholder="https://" defaultValue={s.meeting_url ?? ""} />
             <label htmlFor="s-sched" style={{ marginTop: 12 }}>Schedule summary (shown on the course card)</label>
             <input id="s-sched" name="schedule_note" maxLength={500} placeholder="e.g. Mon, Wed & Fri, 4:00 – 5:00 PM" defaultValue={s.schedule_note ?? ""} />

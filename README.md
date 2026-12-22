@@ -48,7 +48,16 @@ Student login and Teacher login. `sitemap.xml`, `robots.txt`, Open Graph images 
   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` environment variables. The publishable key is safe in site code.
   Never put the `service_role` or secret key in the site; only the Edge Functions use it, from their own environment.
 - `supabase/migrations/` holds every database change, so the setup can be rebuilt in another project. `supabase/functions/` holds the Edge Functions:
-  `notify-submission` (email alerts) and `admin-create-user`.
+  `notify-submission` (registration and contact alerts), `admin-create-user`, `class-links` (Live Classes page) and
+  `class-reminders` (run every 5 minutes by the database's `pg_cron` to email reminders before each class). Their email
+  code is shared in `supabase/functions/_shared/mail.ts`.
+
+## Live classes and reminders
+- **Admin → Live Classes:** tick the classes, paste a Google Meet or Zoom link, and send it. It is posted as an announcement in
+  those classes and emailed to every active student enrolled in them. Tick "save as the regular class link" to keep it on the course.
+- **Reminders:** each class in the timetable has an email reminder setting (Off, or 5 to 60 minutes before; 15 by default).
+  Students and the class's teachers get an email with the Join button before the class. Times are Pakistan time.
+- Students see a "Next class / Live now" card with a Join Google Meet or Join Zoom button on My Courses and My Timetable.
 - Track form submissions in the admin portal, or in Supabase → Table Editor (`registrations`, `contact_messages`).
 - **Free plan:** Supabase pauses free projects after about a week with no activity.
 - **Handover:** the client creates a Supabase organization and invites you. Then go to Project Settings → General → Transfer project. URLs and keys don't change.
@@ -61,11 +70,14 @@ Student login and Teacher login. `sitemap.xml`, `robots.txt`, Open Graph images 
    `https://<your-domain>/auth/callback` under Redirect URLs.
 3. **Turn off public sign-ups:** in Supabase → Authentication → Sign In / Providers, turn off "Allow new users to sign up".
    Admins create every account, so nobody else needs to sign up.
-4. **Email alerts:** sign up at resend.com and create an API key. In Supabase → Edge Functions → Secrets, add `RESEND_API_KEY` and
-   `ALERT_EMAIL` (where alerts go). Until a domain is verified in Resend, it only delivers to the Resend account's own address.
-   After verifying the client's domain, also add `ALERT_FROM`, for example `AEH Website <alerts@clientdomain.com>`.
-5. **Password-reset emails:** in Supabase → Authentication → Emails → SMTP Settings, use host `smtp.resend.com`, port `465`,
-   username `resend`, a Resend API key as the password, and a sender on the verified domain.
+4. **Email (alerts, class links, reminders):** everything is sent from and to the academy's Gmail,
+   `aeh.educationofficial@gmail.com`. Sign in to that Google account → Manage account → Security → turn on 2-Step Verification →
+   search "App passwords" → create one named "AEH website" and copy the 16-letter password. In Supabase → Edge Functions →
+   Secrets, add `GMAIL_APP_PASSWORD` with that value. Then press **Send test email** on Admin → Live Classes.
+   Optional secrets: `ALERT_EMAIL` (send registration alerts somewhere else; several addresses separated by commas) and
+   `GMAIL_USER` (send from a different Gmail). Resend still works as a fallback with `RESEND_API_KEY`.
+5. **Password-reset emails:** in Supabase → Authentication → Emails → SMTP Settings, use host `smtp.gmail.com`, port `465`,
+   username `aeh.educationofficial@gmail.com`, the same app password, and that address as the sender.
 6. **First admin:** in Supabase → Authentication → Users → Add user → Create new user, enter an email that is on the
    admin allowlist, set a password, and tick "Auto confirm". That account becomes admin. To allow another admin email, run in the SQL Editor:
    `insert into private.admin_emails values ('client@example.com');`. Otherwise, change a user's role in the admin portal under **Users & Roles**.

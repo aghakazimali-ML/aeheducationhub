@@ -87,3 +87,9 @@ export function useBusy() {
   };
   return [busy, run] as const;
 }
+
+/** Plain text with any https:// links made clickable. */
+export function Linkify({ text }: { text: string | null }) {
+  return (text ?? "").split(/(https:\/\/[^\s]+)/g).map((part, i) =>
+    i % 2 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part);
+}

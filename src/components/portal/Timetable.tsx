@@ -4,12 +4,13 @@ import { useState, type FormEvent } from "react";
 import { courseName } from "@/lib/courses";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { ScheduleSlot } from "@/lib/types";
+import { inWords, joinLabel, minutesOf, nextClass, pkNow, platformOf, REMINDER_CHOICES, reminderLabel } from "@/lib/live";
 import { Empty, friendly, Loaded, Msg, must, useAsync, useBusy, type Note } from "./ui";
 
 export const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first
 
-const hm = (t: string) => {
+export const hm = (t: string) => {
   const [h, m] = t.split(":").map(Number);
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
@@ -21,7 +22,7 @@ export async function loadSlots(courses: string[]) {
 
 /** Weekly timetable, Monday to Sunday, with a Join button per class. `links` holds each course's default class link. */
 export function WeekView({ slots, links = {} }: { slots: ScheduleSlot[]; links?: Record<string, string | null | undefined> }) {
-  const todayIdx = new Date().getDay();
+  const { weekday: todayIdx, minutes: nowMin } = pkNow();
   if (!slots.length) return <Empty title="No classes scheduled yet">Your timetable will appear here once class times are set.</Empty>;
   return (
     <div className="timetable">
@@ -32,13 +33,14 @@ export function WeekView({ slots, links = {} }: { slots: ScheduleSlot[]; links?:
             <h3>{DAYS[d]}{d === todayIdx && <span className="pill good" style={{ marginLeft: 8 }}>Today</span>}</h3>
             {list.length ? list.map((s) => {
               const url = s.meet_url || links[s.course_id];
+              const live = d === todayIdx && nowMin >= minutesOf(s.start_time) && nowMin < minutesOf(s.end_time);
               return (
-                <div className="tt-slot" key={s.id}>
+                <div className={`tt-slot${live ? " live" : ""}`} key={s.id}>
                   <div>
-                    <b>{courseName(s.course_id)}</b>
-                    <span className="muted">{hm(s.start_time)} – {hm(s.end_time)}{s.note ? ` · ${s.note}` : ""}</span>
+                    <b>{courseName(s.course_id)}{live && <span className="pill live-pill" style={{ marginLeft: 6 }}>Live now</span>}</b>
+                    <span className="muted">{hm(s.start_time)} – {hm(s.end_time)}{url ? ` · ${platformOf(url)}` : ""}{s.note ? ` · ${s.note}` : ""}</span>
                   </div>
-                  {url ? <a className="btn btn-primary btn-sm" href={url} target="_blank" rel="noopener noreferrer">Join</a> : <span className="muted" style={{ fontSize: ".8rem" }}>Link coming soon</span>}
+                  {url ? <a className="btn btn-primary btn-sm" href={url} target="_blank" rel="noopener noreferrer">{joinLabel(url)}</a> : <span className="muted" style={{ fontSize: ".8rem" }}>Link coming soon</span>}
                 </div>
               );
             }) : <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>No classes</p>}
@@ -58,12 +60,13 @@ export function ScheduleEditor({ course, onChange }: { course: string; onChange?
   const add = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget, f = new FormData(form);
-    const start = String(f.get("start")), end = String(f.get("end")), url = String(f.get("meet_url")).trim();
+    const start = String(f.get("start")), end = String(f.get("end")), url = String(f.get("meet_url")).trim(), remind = String(f.get("remind"));
     if (end <= start) return setNote({ text: "The end time must be after the start time.", error: true });
     if (url && !/^https:\/\//i.test(url)) return setNote({ text: "The link must start with https://", error: true });
     run(async () => {
       const { error } = await supabaseBrowser().from("class_schedule").insert({
-        course_id: course, weekday: Number(f.get("weekday")), start_time: start, end_time: end, meet_url: url || null, note: String(f.get("note")).trim() || null,
+        course_id: course, course_name: courseName(course), weekday: Number(f.get("weekday")), start_time: start, end_time: end,
+        meet_url: url || null, note: String(f.get("note")).trim() || null, remind_minutes: remind ? Number(remind) : null,
       });
       if (error) return setNote({ text: friendly(error), error: true });
       setNote({ text: "Class added to the timetable." });
@@ -71,6 +74,12 @@ export function ScheduleEditor({ course, onChange }: { course: string; onChange?
       q.reload(); onChange?.();
     });
   };
+  const setReminder = (id: number, v: string) => run(async () => {
+    const { error } = await supabaseBrowser().from("class_schedule").update({ remind_minutes: v ? Number(v) : null }).eq("id", id);
+    if (error) return setNote({ text: friendly(error), error: true });
+    setNote({ text: v ? `Students will be emailed ${v} minutes before this class.` : "Email reminder turned off for this class." });
+    q.reload(); onChange?.();
+  });
   const remove = (id: number) => run(async () => {
     const { error } = await supabaseBrowser().from("class_schedule").delete().eq("id", id);
     if (error) return setNote({ text: friendly(error), error: true });
@@ -86,8 +95,14 @@ export function ScheduleEditor({ course, onChange }: { course: string; onChange?
           <ul className="resource-list" style={{ marginBottom: 18 }}>
             {slots.sort((a, b) => ORDER.indexOf(a.weekday) - ORDER.indexOf(b.weekday) || a.start_time.localeCompare(b.start_time)).map((s) => (
               <li className="resource" key={s.id}>
-                <div><b>{DAYS[s.weekday]} · {hm(s.start_time)} – {hm(s.end_time)}</b><p>{s.meet_url ? "Own Google Meet link" : "Uses the course class link"}{s.note ? ` · ${s.note}` : ""}</p></div>
-                <button className="btn btn-outline btn-sm" type="button" disabled={busy} onClick={() => remove(s.id)}>Remove</button>
+                <div><b>{DAYS[s.weekday]} · {hm(s.start_time)} – {hm(s.end_time)}</b><p>{s.meet_url ? `${platformOf(s.meet_url)} link` : "Uses the course class link"}{s.note ? ` · ${s.note}` : ""}</p></div>
+                <div className="btn-row" style={{ alignItems: "center" }}>
+                  <label className="sr-only" htmlFor={`rm-${s.id}`}>Email reminder</label>
+                  <select id={`rm-${s.id}`} className="select-sm" value={s.remind_minutes ?? ""} disabled={busy} onChange={(e) => setReminder(s.id, e.target.value)} title="Email reminder to students">
+                    {REMINDER_CHOICES.map((m) => <option key={m ?? "off"} value={m ?? ""}>{m ? `Remind ${m} min before` : "No reminder"}</option>)}
+                  </select>
+                  <button className="btn btn-outline btn-sm" type="button" disabled={busy} onClick={() => remove(s.id)}>Remove</button>
+                </div>
               </li>
             ))}
           </ul>
@@ -100,12 +115,35 @@ export function ScheduleEditor({ course, onChange }: { course: string; onChange?
             <div><label htmlFor="t-start">Starts</label><input id="t-start" name="start" type="time" required defaultValue="16:00" /></div>
             <div><label htmlFor="t-end">Ends</label><input id="t-end" name="end" type="time" required defaultValue="17:00" /></div>
           </div>
-          <div><label htmlFor="t-url">Google Meet link (optional)</label><input id="t-url" name="meet_url" type="url" placeholder="https://meet.google.com/…" /></div>
+          <div><label htmlFor="t-url">Google Meet or Zoom link (optional)</label><input id="t-url" name="meet_url" type="url" placeholder="https://meet.google.com/… or https://zoom.us/j/…" /></div>
           <div><label htmlFor="t-note">Topic or note (optional)</label><input id="t-note" name="note" maxLength={200} placeholder="e.g. Calculus – Integration" /></div>
+          <div>
+            <label htmlFor="t-remind">Email reminder to students</label>
+            <select id="t-remind" name="remind" defaultValue="15">{REMINDER_CHOICES.map((m) => <option key={m ?? "off"} value={m ?? ""}>{reminderLabel(m)}</option>)}</select>
+          </div>
         </div>
         <button className="btn btn-primary" type="submit" style={{ marginTop: 14 }} disabled={busy}>{busy ? "Please wait…" : "Add class"}</button>
         <Msg note={note} />
       </form>
+    </div>
+  );
+}
+
+/** The class happening now, or the next one, with a Join button. Hidden when there are no classes. */
+export function NextClass({ slots, links = {} }: { slots: ScheduleSlot[]; links?: Record<string, string | null | undefined> }) {
+  const n = nextClass(slots);
+  if (!n) return null;
+  const url = n.slot.meet_url || links[n.slot.course_id];
+  return (
+    <div className={`card next-class${n.live ? " live" : ""}`}>
+      <div>
+        <span className="eyebrow">{n.live ? "Live now" : `Next class · ${inWords(n.in)}`}</span>
+        <h3>{courseName(n.slot.course_id)}</h3>
+        <p className="muted">{DAYS[n.slot.weekday]} · {hm(n.slot.start_time)} – {hm(n.slot.end_time)} (Pakistan time){n.slot.note ? ` · ${n.slot.note}` : ""}</p>
+      </div>
+      {url
+        ? <a className="btn btn-primary" href={url} target="_blank" rel="noopener noreferrer">{joinLabel(url)}</a>
+        : <span className="muted">Link coming soon</span>}
     </div>
   );
 }

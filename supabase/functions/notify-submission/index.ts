@@ -3,21 +3,18 @@
 // submission whose notified_at is still empty, so a direct call can't send fake or duplicate alerts,
 // and submissions made before email was configured are sent once it is.
 //
-// Secrets (Supabase dashboard → Edge Functions → Secrets):
-//   RESEND_API_KEY  API key from resend.com
-//   ALERT_EMAIL     where alerts go; several addresses may be separated by commas
-//   ALERT_FROM      optional sender, e.g. "AEH Website <alerts@yourdomain.com>" (needs a verified domain in Resend)
+// Sending is set up in ../_shared/mail.ts (GMAIL_APP_PASSWORD, or RESEND_API_KEY).
+// ALERT_EMAIL (optional secret): where alerts go, several addresses separated by commas.
+// Defaults to the academy's address.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { ACADEMY_EMAIL, esc, mailProvider, sendMail } from "../_shared/mail.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-const ALERT_EMAIL = Deno.env.get("ALERT_EMAIL");
-const ALERT_FROM = Deno.env.get("ALERT_FROM") || "AEH Website <onboarding@resend.dev>";
-const DASHBOARD = "https://supabase.com/dashboard/project/gyhzohizsifqhpfsoimg/editor";
+const ALERT_EMAIL = (Deno.env.get("ALERT_EMAIL") || ACADEMY_EMAIL).split(",").map((s) => s.trim()).filter(Boolean);
+const DASHBOARD = "https://aeheducationhub.vercel.app/portal/admin/registrations";
 
 type Row = Record<string, string | number | null>;
-const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 const TABLES = {
   registrations: {
@@ -41,27 +38,15 @@ function html(table: keyof typeof TABLES, r: Row) {
   return `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #f0d9d9;border-radius:12px;overflow:hidden">
     <div style="background:#4a1d24;color:#fff;padding:18px 22px"><b style="font-size:18px">${t.title}</b><br><span style="color:#e7d3a6;font-size:13px">AEH Education Hub · ${when} (PKT)</span></div>
     <table style="width:100%;border-collapse:collapse;font-size:14px;color:#1f1a1b">${rows}</table>
-    <div style="padding:16px 22px;font-size:13px;color:#6f5f61">Reply to this email to answer ${esc(r.email)} directly. <a href="${DASHBOARD}" style="color:#b4606c">Open all submissions</a></div></div>`;
+    <div style="padding:16px 22px;font-size:13px;color:#6f5f61">Reply to this email to answer ${esc(r.email)} directly. <a href="${DASHBOARD}" style="color:#b4606c">Open in the admin portal</a></div></div>`;
 }
 
-async function send(table: keyof typeof TABLES, r: Row) {
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: ALERT_FROM,
-      to: ALERT_EMAIL!.split(",").map((s) => s.trim()).filter(Boolean),
-      reply_to: String(r.email),
-      subject: TABLES[table].subject(r).slice(0, 200),
-      html: html(table, r),
-    }),
-  });
-  if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
-}
+const send = (table: keyof typeof TABLES, r: Row) =>
+  sendMail({ to: ALERT_EMAIL, replyTo: String(r.email), subject: TABLES[table].subject(r), html: html(table, r) });
 
 Deno.serve(async () => {
-  if (!RESEND_API_KEY || !ALERT_EMAIL) {
-    console.warn("Email alerts are not configured: set RESEND_API_KEY and ALERT_EMAIL. Submissions are kept and will be emailed once configured.");
+  if (!mailProvider) {
+    console.warn("Email alerts are not configured: set GMAIL_APP_PASSWORD (or RESEND_API_KEY). Submissions are kept and will be emailed once configured.");
     return Response.json({ sent: 0, configured: false });
   }
   let sent = 0, failed = 0;

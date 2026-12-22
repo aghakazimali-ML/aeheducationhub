@@ -25,7 +25,7 @@ type Panel = "signin" | "forgot";
 const SIDE = {
   student: {
     title: "Student Portal", text: "Your courses, class timetable and announcements in one place.",
-    points: ["See your enrolled courses", "Weekly timetable with Google Meet links", "Announcements from your teachers", "Manage your profile"],
+    points: ["See your enrolled courses", "Weekly timetable with Google Meet and Zoom links", "Announcements from your teachers", "Manage your profile"],
   },
   teacher: {
     title: "Teacher Portal", text: "Manage your classes, students and timetable.",

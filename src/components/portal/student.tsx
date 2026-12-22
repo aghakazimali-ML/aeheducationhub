@@ -6,7 +6,9 @@ import { getCourse, courseName } from "@/lib/courses";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Announcement, CourseSettings, Resource, ScheduleSlot } from "@/lib/types";
 import { FEATURES } from "@/content/site";
-import { DAYS, loadSlots, WeekView } from "./Timetable";
+import { DAYS, loadSlots, NextClass, WeekView } from "./Timetable";
+import { joinLabel } from "@/lib/live";
+import { Linkify } from "./ui";
 import { useMe } from "./context";
 import { ResourceItem } from "./Resources";
 import { PortalShell } from "./Shell";
@@ -80,7 +82,8 @@ export function StudentTimetable() {
     <Page title="My Timetable">
       {(d) => (
         <>
-          <p className="muted">Your weekly live classes. Press Join to open the Google Meet class when it starts.</p>
+          <p className="muted">Your weekly live classes, in Pakistan time. Press Join to open the Google Meet or Zoom class when it starts. You also get an email reminder before each class.</p>
+          <NextClass slots={d.slots} links={Object.fromEntries(d.ids.map((id) => [id, d.settings[id]?.meeting_url]))} />
           <WeekView slots={d.slots} links={Object.fromEntries(d.ids.map((id) => [id, d.settings[id]?.meeting_url]))} />
         </>
       )}
@@ -92,6 +95,8 @@ export function StudentCourses() {
   return (
     <Page title="My Courses">
       {(d) => (
+        <>
+        <NextClass slots={d.slots} links={Object.fromEntries(d.ids.map((id) => [id, d.settings[id]?.meeting_url]))} />
         <div className="grid grid-2">
           {d.ids.map((id) => {
             const c = getCourse(id), s = d.settings[id];
@@ -105,7 +110,7 @@ export function StudentCourses() {
                 </ul>
                 <div className="btn-row" style={{ marginTop: 18 }}>
                   {s?.meeting_url
-                    ? <a className="btn btn-primary btn-sm" href={s.meeting_url} target="_blank" rel="noopener noreferrer">Join live class</a>
+                    ? <a className="btn btn-primary btn-sm" href={s.meeting_url} target="_blank" rel="noopener noreferrer">{joinLabel(s.meeting_url)}</a>
                     : <span className="muted">Class link will be shared by your teacher.</span>}
                   <Link className="btn btn-outline btn-sm" href={`/courses/${id}`}>Course details</Link>
                 </div>
@@ -113,6 +118,7 @@ export function StudentCourses() {
             );
           })}
         </div>
+        </>
       )}
     </Page>
   );
@@ -127,7 +133,7 @@ function Announcements({ ids }: { ids: string[] }) {
         <article className="card announcement" key={a.id}>
           <span className="badge">{courseName(a.course_id)}</span>
           <h3>{a.title}</h3>
-          <p>{a.body}</p>
+          <p style={{ whiteSpace: "pre-wrap" }}><Linkify text={a.body} /></p>
           <small className="muted">{fmtDate(a.created_at)}</small>
         </article>
       )) : <Empty title="No announcements yet">Your teachers&apos; updates will appear here.</Empty>}

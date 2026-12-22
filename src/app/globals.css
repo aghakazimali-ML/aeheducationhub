@@ -538,3 +538,16 @@ a.contact-item:hover .icon { background: var(--rose); color: var(--white); }
 .tt-slot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .tt-slot b { display: block; color: var(--ink); font-weight: 500; font-size: .9rem; }
 .tt-slot span { font-size: .8rem; }
+.tt-slot.live { background: #fdf3f1; margin: 0 -10px; padding: 10px; border-radius: 10px; }
+.pill.live-pill { background: #c0392b; color: #fff; font-size: .68rem; padding: 2px 8px; vertical-align: middle; animation: livePulse 1.8s ease-in-out infinite; }
+@keyframes livePulse { 50% { opacity: .65; } }
+.next-class { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 22px; border-left: 4px solid var(--rose); }
+.next-class.live { border-left-color: #c0392b; background: #fdf6f4; }
+.next-class h3 { margin: 4px 0; }
+.next-class p { margin: 0; }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 16px; max-height: 340px; overflow: auto; padding: 4px 2px; }
+.check-grid label { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; font-weight: 400; margin: 0; cursor: pointer; line-height: 1.35; }
+.check-grid input { width: auto; margin-top: 3px; accent-color: var(--rose-deep); }
+.check-group { margin-top: 12px; }
+.check-group h4 { font-family: var(--sans); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--rose-deep); margin: 0 0 6px; }
+@media (prefers-reduced-motion: reduce) { .pill.live-pill { animation: none; } }

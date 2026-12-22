@@ -46,4 +46,20 @@ export type ScheduleSlot = {
   end_time: string;
   meet_url: string | null;
   note: string | null;
+  remind_minutes: number | null; // email reminder this many minutes before; null = off
+  course_name: string | null;
+};
+
+export type NotificationLog = {
+  id: number;
+  kind: "reminder" | "class_link";
+  slot_id: number | null;
+  class_date: string | null;
+  course_ids: string[];
+  title: string | null;
+  link: string | null;
+  recipients: number;
+  status: "pending" | "sent" | "failed" | "no_recipients" | "not_configured";
+  error: string | null;
+  created_at: string;
 };
