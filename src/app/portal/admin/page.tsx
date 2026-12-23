@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { AdminUsers } from "@/components/portal/admin";
+import { AdminDashboard } from "@/components/portal/dashboard";
 
-export const metadata: Metadata = { title: "Users & Approvals" };
+export const metadata: Metadata = { title: "Dashboard" };
 
 export default function Page() {
-  return <AdminUsers />;
+  return <AdminDashboard />;
 }

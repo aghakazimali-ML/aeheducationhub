@@ -4,6 +4,7 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Reveal } from "@/components/Reveal";
 import { WhatsAppFloat } from "@/components/Socials";
+import { THEME_SCRIPT, ThemeSync } from "@/components/portal/Theme";
 import { SITE } from "@/content/site";
 import "./globals.css";
 
@@ -16,7 +17,8 @@ export const metadata: Metadata = {
   title: { default: `${SITE.name} | Learn • Grow • Achieve`, template: `%s | ${SITE.name}` },
   description: SITE.description,
   keywords: ["AEH Education Hub", "online tuition Pakistan", "A Level tuition", "O Level tuition", "IGCSE", "Matric", "FSC", "MDCAT preparation", "ECAT preparation", "online academy", "Grade 1-8 tuition"],
-  icons: { icon: "/logo.jpg", apple: "/logo.jpg" },
+  icons: { icon: "/logo.jpg", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "AEH Portal", statusBarStyle: "default" },
   openGraph: { type: "website", siteName: SITE.name, title: `${SITE.name} | Learn • Grow • Achieve`, description: SITE.description, images: [{ url: "/images/og.jpg", width: 1200, height: 630, alt: SITE.name }], locale: "en_PK" },
   twitter: { card: "summary_large_image", title: SITE.name, description: SITE.description, images: ["/images/og.jpg"] },
   alternates: { canonical: "/" },
@@ -39,8 +41,10 @@ const jsonLd = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${playfair.variable} ${cormorant.variable} ${poppins.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${playfair.variable} ${cormorant.variable} ${poppins.variable}`}>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <ThemeSync />
         <a className="skip-link" href="#main">Skip to content</a>
         <Header />
         <main id="main">{children}</main>

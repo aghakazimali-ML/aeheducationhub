@@ -9,7 +9,7 @@ import { useMe } from "./context";
 import { loadSlots, ScheduleEditor, WeekView } from "./Timetable";
 import { BUCKET, ResourceItem } from "./Resources";
 import { PortalShell } from "./Shell";
-import { DataTable, Empty, fmtDate, friendly, KINDS, Linkify, Loaded, Msg, must, today, useAsync, useBusy, type Note } from "./ui";
+import { DataTable, Empty, fmtDate, Phone, friendly, KINDS, Linkify, Loaded, Msg, must, today, useAsync, useBusy, type Note } from "./ui";
 
 const NAV = [
   { href: "/portal/teacher", label: "My Classes & Students" },
@@ -84,7 +84,7 @@ function Students({ course }: { course: string }) {
           {list.length ? (
             <DataTable heads={["Name", "Email", "Phone", "Status"]}>
               {list.map((s) => (
-                <tr key={s.id}><td>{s.full_name}</td><td><a href={`mailto:${s.email}`}>{s.email}</a></td><td>{s.phone || "—"}</td><td><span className="pill">{s.status}</span></td></tr>
+                <tr key={s.id}><td>{s.full_name}</td><td><a href={`mailto:${s.email}`}>{s.email}</a></td><td><Phone phone={s.phone} name={s.full_name} /></td><td><span className="pill">{s.status}</span></td></tr>
               ))}
             </DataTable>
           ) : <Empty title="No students enrolled yet">Students appear here once AEH Education Hub enrolls them in this course.</Empty>}
@@ -202,25 +202,33 @@ function Resources({ course }: { course: string }) {
 }
 export const TeacherResources = () => <WithCourse>{(c) => <Resources course={c} />}</WithCourse>;
 
-function Attendance({ course }: { course: string }) {
+type Mark = { student_id: string; present: boolean; joined_at: string | null };
+const pkToday = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
+const joinedTime = (t: string) => new Date(t).toLocaleTimeString("en-GB", { timeZone: "Asia/Karachi", hour: "numeric", minute: "2-digit", hour12: true });
+
+/** Attendance for one course: a sheet for any date (students who pressed Join are already marked) and each student's total. */
+export function Attendance({ course }: { course: string }) {
   const students = useAsync(() => loadStudents(course), [course]);
-  const [day, setDay] = useState(today());
+  const [day, setDay] = useState(pkToday());
+  const [tick, setTick] = useState(0);
   const saved = useAsync(async () =>
-    must(await supabaseBrowser().from("attendance").select("student_id, present").eq("course_id", course).eq("held_on", day)) as { student_id: string; present: boolean }[], [course, day]);
+    must(await supabaseBrowser().from("attendance").select("student_id, present, joined_at").eq("course_id", course).eq("held_on", day)) as Mark[], [course, day, tick]);
 
   return (
     <>
       <h2>Attendance</h2>
+      <p className="muted">Students who press <b>Join</b> during class time are marked present automatically, with the time they joined. Check the list and save to mark everyone else.</p>
       <Loaded q={students}>
         {(list) => !list.length ? <Empty title="No students enrolled yet">You can take attendance once students are enrolled.</Empty> : (
           <>
             <div className="card portal-toolbar">
               <label htmlFor="att-date">Class date</label>
-              <input type="date" id="att-date" value={day} max={today()} style={{ width: "auto" }} onChange={(e) => setDay(e.target.value)} />
+              <input type="date" id="att-date" value={day} max={pkToday()} style={{ width: "auto" }} onChange={(e) => setDay(e.target.value)} />
             </div>
             {saved.error ? <div className="form-msg show error">{saved.error}</div>
               : saved.loading || !saved.data ? <p className="muted">Loading…</p>
-              : <AttendanceSheet key={day} course={course} day={day} students={list} saved={saved.data} />}
+              : <AttendanceSheet key={`${day}-${tick}`} course={course} day={day} students={list} saved={saved.data} onSaved={() => setTick((t) => t + 1)} />}
+            <AttendanceSummary course={course} students={list} refresh={tick} />
           </>
         )}
       </Loaded>
@@ -228,10 +236,12 @@ function Attendance({ course }: { course: string }) {
   );
 }
 
-function AttendanceSheet({ course, day, students, saved }: { course: string; day: string; students: Student[]; saved: { student_id: string; present: boolean }[] }) {
+function AttendanceSheet({ course, day, students, saved, onSaved }: { course: string; day: string; students: Student[]; saved: Mark[]; onSaved: () => void }) {
+  const joined = Object.fromEntries(saved.filter((r) => r.joined_at).map((r) => [r.student_id, r.joined_at!]));
+  // Once anyone is recorded for the day (for example by pressing Join), students with no record start as absent.
   const [present, setPresent] = useState<Record<string, boolean>>(() => {
     const by = Object.fromEntries(saved.map((r) => [r.student_id, r.present]));
-    return Object.fromEntries(students.map((s) => [s.id, by[s.id] !== false]));
+    return Object.fromEntries(students.map((s) => [s.id, by[s.id] ?? !saved.length]));
   });
   const [note, setNote] = useState<Note>(null);
   const [busy, run] = useBusy();
@@ -244,15 +254,17 @@ function AttendanceSheet({ course, day, students, saved }: { course: string; day
       const { error } = await supabaseBrowser().from("attendance").upsert(rows, { onConflict: "course_id,student_id,held_on" });
       if (error) return setNote({ text: friendly(error), error: true });
       setNote({ text: `Attendance saved for ${fmtDate(day)}.` });
+      onSaved();
     });
   };
 
   return (
     <form onSubmit={save}>
-      <DataTable heads={["Student", "Present"]}>
+      <DataTable heads={["Student", "Joined", "Present"]}>
         {students.map((s) => (
           <tr key={s.id}>
             <td>{s.full_name}</td>
+            <td>{joined[s.id] ? <span className="pill good">Joined {joinedTime(joined[s.id])}</span> : <span className="muted">—</span>}</td>
             <td>
               <label className="switch">
                 <input type="checkbox" checked={present[s.id]} onChange={(e) => setPresent({ ...present, [s.id]: e.target.checked })} />{" "}
@@ -270,6 +282,35 @@ function AttendanceSheet({ course, day, students, saved }: { course: string; day
     </form>
   );
 }
+function AttendanceSummary({ course, students, refresh }: { course: string; students: Student[]; refresh: number }) {
+  const q = useAsync(async () =>
+    must(await supabaseBrowser().from("attendance").select("student_id, present").eq("course_id", course)) as Mark[], [course, refresh]);
+  return (
+    <>
+      <h2 style={{ marginTop: 34 }}>Attendance so far</h2>
+      <Loaded q={q}>
+        {(rows) => {
+          return (
+            <DataTable heads={["Student", "Attended", "Rate"]}>
+              {students.map((s) => {
+                const mine = rows.filter((r) => r.student_id === s.id), p = mine.filter((r) => r.present).length;
+                const pct = mine.length ? Math.round((p / mine.length) * 100) : null;
+                return (
+                  <tr key={s.id}>
+                    <td>{s.full_name}</td>
+                    <td>{mine.length ? `${p} of ${mine.length} class${mine.length === 1 ? "" : "es"}` : "No classes recorded"}</td>
+                    <td>{pct === null ? "—" : <span className={`pill ${pct >= 75 ? "good" : pct >= 50 ? "ok" : "low"}`}>{pct}%</span>}</td>
+                  </tr>
+                );
+              })}
+            </DataTable>
+          );
+        }}
+      </Loaded>
+    </>
+  );
+}
+
 export const TeacherAttendance = () => <WithCourse>{(c) => <Attendance course={c} />}</WithCourse>;
 
 function Marks({ course }: { course: string }) {

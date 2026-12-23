@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { courseName } from "@/lib/courses";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { ScheduleSlot } from "@/lib/types";
-import { inWords, joinLabel, minutesOf, nextClass, pkNow, platformOf, REMINDER_CHOICES, reminderLabel } from "@/lib/live";
+import { googleCalendarLink, icsFile, inWords, joinLabel, minutesOf, nextClass, pkNow, platformOf, REMINDER_CHOICES, reminderLabel } from "@/lib/live";
 import { Empty, friendly, Loaded, Msg, must, useAsync, useBusy, type Note } from "./ui";
 
 export const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -21,7 +21,42 @@ export async function loadSlots(courses: string[]) {
 }
 
 /** Weekly timetable, Monday to Sunday, with a Join button per class. `links` holds each course's default class link. */
-export function WeekView({ slots, links = {} }: { slots: ScheduleSlot[]; links?: Record<string, string | null | undefined> }) {
+type Links = Record<string, string | null | undefined>;
+
+/** Opens the class link. For students it also marks them present (counted only during class time). */
+export function JoinButton({ slot, url, track, big }: { slot: ScheduleSlot; url: string; track?: boolean; big?: boolean }) {
+  const join = () => {
+    // The request only runs once awaited, so start it here and ignore the result: the class opens either way.
+    if (track) supabaseBrowser().rpc("record_class_join", { slot: slot.id }).then(() => {}, () => {});
+  };
+  return <a className={`btn btn-primary${big ? "" : " btn-sm"}`} href={url} target="_blank" rel="noopener noreferrer" onClick={join} onAuxClick={join}>{joinLabel(url)}</a>;
+}
+
+const CalIcon = () => (
+  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="4.5" width="18" height="16" rx="2.5" /><path d="M3 9.5h18M8 2.5v4M16 2.5v4M12 13v5M9.5 15.5h5" />
+  </svg>
+);
+
+/** Downloads every class as a weekly repeating event (works with Google, Apple and Outlook calendars). */
+export function CalendarExport({ slots, links = {} }: { slots: ScheduleSlot[]; links?: Links }) {
+  if (!slots.length) return null;
+  const download = () => {
+    const ics = icsFile(slots.map((slot) => ({ slot, title: courseName(slot.course_id), url: slot.meet_url || links[slot.course_id] })));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    a.download = "aeh-classes.ics";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  return (
+    <button className="btn btn-outline btn-sm" type="button" onClick={download} title="Adds every class to your phone or computer calendar, repeating each week, with a reminder 15 minutes before">
+      <CalIcon /> Add all classes to my calendar
+    </button>
+  );
+}
+
+export function WeekView({ slots, links = {}, track }: { slots: ScheduleSlot[]; links?: Links; track?: boolean }) {
   const { weekday: todayIdx, minutes: nowMin } = pkNow();
   if (!slots.length) return <Empty title="No classes scheduled yet">Your timetable will appear here once class times are set.</Empty>;
   return (
@@ -40,7 +75,10 @@ export function WeekView({ slots, links = {} }: { slots: ScheduleSlot[]; links?:
                     <b>{courseName(s.course_id)}{live && <span className="pill live-pill" style={{ marginLeft: 6 }}>Live now</span>}</b>
                     <span className="muted">{hm(s.start_time)} – {hm(s.end_time)}{url ? ` · ${platformOf(url)}` : ""}{s.note ? ` · ${s.note}` : ""}</span>
                   </div>
-                  {url ? <a className="btn btn-primary btn-sm" href={url} target="_blank" rel="noopener noreferrer">{joinLabel(url)}</a> : <span className="muted" style={{ fontSize: ".8rem" }}>Link coming soon</span>}
+                  <div className="tt-actions">
+                    <a className="icon-link" href={googleCalendarLink(s, courseName(s.course_id), url)} target="_blank" rel="noopener noreferrer" title="Add to Google Calendar (repeats weekly)" aria-label={`Add ${courseName(s.course_id)} to Google Calendar`}><CalIcon /></a>
+                    {url ? <JoinButton slot={s} url={url} track={track} /> : <span className="muted" style={{ fontSize: ".8rem" }}>Link coming soon</span>}
+                  </div>
                 </div>
               );
             }) : <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>No classes</p>}
@@ -130,7 +168,7 @@ export function ScheduleEditor({ course, onChange }: { course: string; onChange?
 }
 
 /** The class happening now, or the next one, with a Join button. Hidden when there are no classes. */
-export function NextClass({ slots, links = {} }: { slots: ScheduleSlot[]; links?: Record<string, string | null | undefined> }) {
+export function NextClass({ slots, links = {}, track }: { slots: ScheduleSlot[]; links?: Links; track?: boolean }) {
   const n = nextClass(slots);
   if (!n) return null;
   const url = n.slot.meet_url || links[n.slot.course_id];
@@ -142,7 +180,7 @@ export function NextClass({ slots, links = {} }: { slots: ScheduleSlot[]; links?
         <p className="muted">{DAYS[n.slot.weekday]} · {hm(n.slot.start_time)} – {hm(n.slot.end_time)} (Pakistan time){n.slot.note ? ` · ${n.slot.note}` : ""}</p>
       </div>
       {url
-        ? <a className="btn btn-primary" href={url} target="_blank" rel="noopener noreferrer">{joinLabel(url)}</a>
+        ? <JoinButton slot={n.slot} url={url} track={track} big />
         : <span className="muted">Link coming soon</span>}
     </div>
   );

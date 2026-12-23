@@ -6,7 +6,7 @@ import { getCourse, courseName } from "@/lib/courses";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Announcement, CourseSettings, Resource, ScheduleSlot } from "@/lib/types";
 import { FEATURES } from "@/content/site";
-import { DAYS, loadSlots, NextClass, WeekView } from "./Timetable";
+import { CalendarExport, DAYS, loadSlots, NextClass, WeekView } from "./Timetable";
 import { joinLabel } from "@/lib/live";
 import { Linkify } from "./ui";
 import { useMe } from "./context";
@@ -19,7 +19,7 @@ const NAV = [
   { href: "/portal/student/timetable", label: "Timetable" },
   { href: "/portal/student/announcements", label: "Announcements" },
   ...(FEATURES.resources ? [{ href: "/portal/student/resources", label: "Lectures & Notes" }] : []),
-  ...(FEATURES.marks || FEATURES.attendance ? [{ href: "/portal/student/progress", label: "My Progress" }] : []),
+  ...(FEATURES.marks || FEATURES.attendance ? [{ href: "/portal/student/progress", label: FEATURES.marks ? "My Progress" : "My Attendance" }] : []),
   { href: "/portal/student/profile", label: "My Profile" },
 ];
 
@@ -75,6 +75,7 @@ function Page({ title, children }: { title: string; children: (d: Enrolled) => R
   );
 }
 
+const links = (d: Enrolled) => Object.fromEntries(d.ids.map((id) => [id, d.settings[id]?.meeting_url]));
 const classTimes = (slots: ScheduleSlot[]) => slots.map((x) => `${DAYS[x.weekday].slice(0, 3)} ${x.start_time.slice(0, 5)}`).join(", ");
 
 export function StudentTimetable() {
@@ -82,9 +83,10 @@ export function StudentTimetable() {
     <Page title="My Timetable">
       {(d) => (
         <>
-          <p className="muted">Your weekly live classes, in Pakistan time. Press Join to open the Google Meet or Zoom class when it starts. You also get an email reminder before each class.</p>
-          <NextClass slots={d.slots} links={Object.fromEntries(d.ids.map((id) => [id, d.settings[id]?.meeting_url]))} />
-          <WeekView slots={d.slots} links={Object.fromEntries(d.ids.map((id) => [id, d.settings[id]?.meeting_url]))} />
+          <p className="muted">Your weekly live classes, in Pakistan time. Press Join when the class starts: it opens Google Meet or Zoom and marks you present. You also get an email reminder before each class.</p>
+          <div className="btn-row" style={{ marginBottom: 16 }}><CalendarExport slots={d.slots} links={links(d)} /></div>
+          <NextClass slots={d.slots} links={links(d)} track />
+          <WeekView slots={d.slots} links={links(d)} track />
         </>
       )}
     </Page>
@@ -96,7 +98,7 @@ export function StudentCourses() {
     <Page title="My Courses">
       {(d) => (
         <>
-        <NextClass slots={d.slots} links={Object.fromEntries(d.ids.map((id) => [id, d.settings[id]?.meeting_url]))} />
+        <NextClass slots={d.slots} links={links(d)} track />
         <div className="grid grid-2">
           {d.ids.map((id) => {
             const c = getCourse(id), s = d.settings[id];
@@ -191,8 +193,9 @@ function Progress({ ids }: { ids: string[] }) {
                 );
               })}
             </div>
-            <h2 style={{ marginTop: 34 }}>Test Results</h2>
-            {res.length ? (
+            <p className="muted" style={{ marginTop: 14 }}>You are marked present when you press Join during class time. Your teacher can correct any class.</p>
+            {FEATURES.marks && <h2 style={{ marginTop: 34 }}>Test Results</h2>}
+            {!FEATURES.marks ? null : res.length ? (
               <DataTable heads={["Date", "Course", "Test", "Marks", "%", "Remarks"]}>
                 {res.map((r, i) => {
                   const t = r.assessments!, pct = Math.round((r.marks / t.max_marks) * 100);

@@ -551,3 +551,74 @@ a.contact-item:hover .icon { background: var(--rose); color: var(--white); }
 .check-group { margin-top: 12px; }
 .check-group h4 { font-family: var(--sans); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--rose-deep); margin: 0 0 6px; }
 @media (prefers-reduced-motion: reduce) { .pill.live-pill { animation: none; } }
+
+/* ---------- Portal additions: WhatsApp, calendar, dashboard, install ---------- */
+.tt-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.icon-link { width: 32px; height: 32px; border-radius: 50%; display: inline-grid; place-items: center; color: var(--rose-deep); background: var(--blush); text-decoration: none; transition: background .2s, color .2s; }
+.icon-link:hover { background: var(--rose); color: #fff; }
+.icon-link.wa { color: #128c4a; background: #e3f6ea; }
+.icon-link.wa:hover { background: #25d366; color: #fff; }
+.btn-wa { background: #25d366; color: #fff; border: 0; }
+.btn-wa:hover { background: #1ebe5a; color: #fff; }
+.btn svg { flex-shrink: 0; }
+.phone { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.wa-mini { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; background: #25d366; color: #fff; text-decoration: none; }
+.wa-mini:hover { background: #1ebe5a; }
+.dash-stats { margin-bottom: 26px; }
+.stat-link { text-decoration: none; display: block; }
+.stat-link:hover { border-color: var(--rose); }
+.stat-card.alert strong { color: var(--rose-deep); }
+.stat-card .muted { font-size: .82rem; }
+.dash-cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; align-items: start; }
+.dash-h { font-family: var(--sans); font-size: 1rem; font-weight: 600; color: var(--ink); margin: 0 0 10px; }
+.dash-h small { font-weight: 400; margin-left: 6px; }
+.dash-list { padding: 8px 20px 14px; margin-bottom: 24px; }
+.dash-list .tt-slot:first-child { border-top: 0; }
+.dash-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.install-wrap { position: relative; display: inline-flex; }
+.install-help { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: 230px; background: var(--ink); color: var(--cream); font-size: .8rem; line-height: 1.45; padding: 10px 12px; border-radius: 10px; box-shadow: var(--shadow-lg); }
+@media (max-width: 900px) { .dash-cols { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .theme-toggle span, .install-wrap .btn span { display: none; }
+  .tt-slot { flex-wrap: wrap; }
+}
+
+/* ---------- Dark mode (portal only; set by components/portal/Theme.tsx) ---------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cream: #1d1718;
+  --paper: #261e20;
+  --white: #2c2325;
+  --blush: #3a2a2e;
+  --chip: #44303a;
+  --rose: #c98593;
+  --rose-deep: #e3a2b0;
+  --rose-ink: #eab3bf;
+  --ink: #f4e8e5;
+  --maroon: #f0dcd8;
+  --text: #d3c3bf;
+  --muted: #a8958f;
+  --line: #3d3033;
+  --gold: #d3aa76;
+  --gold-soft: #5b4833;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .45);
+}
+html[data-theme="dark"] .site-header { background: rgba(29, 23, 24, .9); border-color: var(--line); }
+html[data-theme="dark"] .btn-primary, html[data-theme="dark"] .btn-gold, html[data-theme="dark"] .tab.active,
+html[data-theme="dark"] .date-box, html[data-theme="dark"] .btn-outline:hover, html[data-theme="dark"] .socials a:hover,
+html[data-theme="dark"] .cat-card:hover .ic, html[data-theme="dark"] .cta-band h2 { color: #fff; }
+html[data-theme="dark"] .btn-primary { background: #b56d7d; box-shadow: none; }
+html[data-theme="dark"] .btn-primary:hover { background: #c47c8c; }
+html[data-theme="dark"] .data-table th { background: #3b2a2e; color: #f4e8e5; }
+html[data-theme="dark"] .btn-soft:hover, html[data-theme="dark"] .icon-btn:hover { background: #4a3439; }
+html[data-theme="dark"] .course-card .card-actions, html[data-theme="dark"] .subject-table tr:hover td { background: #2f2527; }
+html[data-theme="dark"] .pill.good { background: #1f3b2a; color: #9fdcb3; }
+html[data-theme="dark"] .pill.ok { background: #3e3320; color: #e8cd8f; }
+html[data-theme="dark"] .pill.low { background: #45242a; color: #f2a9a9; }
+html[data-theme="dark"] .tt-slot.live, html[data-theme="dark"] .next-class.live { background: #36232a; }
+html[data-theme="dark"] .icon-link.wa { background: #1c3a28; color: #7fe0a3; }
+html[data-theme="dark"] .install-help { background: #f4e8e5; color: #1d1718; }
+html[data-theme="dark"] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e3a2b0' stroke-width='1.6'/%3E%3C/svg%3E"); }
+html[data-theme="dark"] img.logo, html[data-theme="dark"] .brand img { box-shadow: 0 0 0 2px #3d3033; }
+html[data-theme="dark"] .wa-float .tip, html[data-theme="dark"] .skip-link { background: #f4e8e5; color: #1d1718; }

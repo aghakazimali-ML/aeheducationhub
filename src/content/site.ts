@@ -24,7 +24,7 @@ export type SocialNetwork = keyof typeof SITE.social;
 // built but stay hidden until the advanced package is enabled.
 export const FEATURES = {
   resources: false,
-  attendance: false,
+  attendance: true, // students are marked present when they press Join; teachers and admins can adjust
   marks: false,
 } as const;
 

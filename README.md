@@ -52,6 +52,21 @@ Student login and Teacher login. `sitemap.xml`, `robots.txt`, Open Graph images 
   `class-reminders` (run every 5 minutes by the database's `pg_cron` to email reminders before each class). Their email
   code is shared in `supabase/functions/_shared/mail.ts`.
 
+## Portal extras
+- **Admin dashboard** (`/portal/admin`): new registrations, unread messages, active students, today's classes (live now, Join,
+  share on WhatsApp), workshop seats left, latest registrations and quick actions. Users & Roles moved to `/portal/admin/users`.
+- **One-click attendance:** when a student presses Join during class time (from 15 minutes before it starts until it ends,
+  Pakistan time), they are marked present with the time they joined (`record_class_join` in the database). Teachers (Attendance)
+  and admins (Attendance) see who joined, can correct and save the rest, and see each student's rate. Students see theirs
+  under My Attendance. Switched on with `FEATURES.attendance` in `src/content/site.ts`.
+- **WhatsApp:** every phone number in the portals has a WhatsApp chat button, and class links can be shared to WhatsApp from
+  the dashboard and Live Classes.
+- **Calendar:** each class has an Add to Google Calendar button (repeats weekly), and students can download all classes as one
+  calendar file (Apple, Outlook, Google) with a reminder 15 minutes before.
+- **Dark mode and app install:** the portal has a Dark/Light switch (it follows the phone's setting until chosen; the public
+  website always keeps its own design). The portal can be installed like an app: an Install app button on Android and desktop
+  Chrome or Edge, or Share → Add to Home Screen on iPhone. Icons are in `public/icons/`, settings in `src/app/manifest.ts`.
+
 ## Live classes and reminders
 - **Admin → Live Classes:** tick the classes, paste a Google Meet or Zoom link, and send it. It is posted as an announcement in
   those classes and emailed to every active student enrolled in them. Tick "save as the regular class link" to keep it on the course.

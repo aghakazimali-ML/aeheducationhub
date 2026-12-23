@@ -7,18 +7,21 @@ import { LOGIN_PATH } from "@/lib/paths";
 import type { Announcement, ContactMessage, CourseTeacher, Enrollment, Profile, Registration, Role } from "@/lib/types";
 import { SITE } from "@/content/site";
 import { ScheduleEditor } from "./Timetable";
+import { Attendance } from "./teacher";
 import { useMe } from "./context";
 import { PortalShell } from "./Shell";
-import { DataTable, Empty, fmtDate, friendly, Linkify, Loaded, Msg, must, useAsync, useBusy, type Note } from "./ui";
+import { DataTable, Empty, fmtDate, friendly, Linkify, Loaded, Phone, Msg, must, useAsync, useBusy, type Note } from "./ui";
 
 const NAV = [
+  { href: "/portal/admin", label: "Dashboard" },
   { href: "/portal/admin/registrations", label: "Registrations" },
   { href: "/portal/admin/accounts", label: "Create Account" },
-  { href: "/portal/admin", label: "Users & Roles" },
+  { href: "/portal/admin/users", label: "Users & Roles" },
   { href: "/portal/admin/enrollments", label: "Enrollments" },
   { href: "/portal/admin/teachers", label: "Teacher Assignments" },
   { href: "/portal/admin/timetable", label: "Timetable" },
   { href: "/portal/admin/live", label: "Live Classes" },
+  { href: "/portal/admin/attendance", label: "Attendance" },
   { href: "/portal/admin/announcements", label: "Announcements" },
   { href: "/portal/admin/messages", label: "Messages" },
   { href: "/portal/admin/profile", label: "My Profile" },
@@ -81,7 +84,7 @@ export function AdminUsers() {
               <DataTable heads={["Name", "Phone", "Signed up", ""]}>
                 {pending.map((p) => (
                   <tr key={p.id}>
-                    <td><Person p={p} /></td><td>{p.phone || "—"}</td><td>{fmtDate(p.created_at)}</td>
+                    <td><Person p={p} /></td><td><Phone phone={p.phone} name={p.full_name} /></td><td>{fmtDate(p.created_at)}</td>
                     <td><button className="btn btn-primary btn-sm" onClick={() => setRole(p.id, "teacher")}>Approve as teacher</button></td>
                   </tr>
                 ))}
@@ -92,7 +95,7 @@ export function AdminUsers() {
             <DataTable heads={["Name", "Phone", "Signed up", "Role"]}>
               {users.filter((u) => !needle || `${u.full_name} ${u.email}`.toLowerCase().includes(needle)).map((u) => (
                 <tr key={u.id}>
-                  <td><Person p={u} /></td><td>{u.phone || "—"}</td><td>{fmtDate(u.created_at)}</td>
+                  <td><Person p={u} /></td><td><Phone phone={u.phone} name={u.full_name} /></td><td>{fmtDate(u.created_at)}</td>
                   <td>
                     <select className="select-sm" value={u.role} disabled={u.id === me.id} aria-label={`Role for ${u.email}`}
                       onChange={(e) => setRole(u.id, e.target.value as Role)}>
@@ -292,7 +295,8 @@ export function AdminRegistrations() {
                     <tr key={r.id}>
                       <td>{fmtDate(r.created_at)}</td>
                       <td>{r.student_name}{r.parent_name && <><br /><small className="muted">Parent: {r.parent_name}</small></>}<br /><small className="muted">{r.class_level}</small></td>
-                      <td><a href={`mailto:${r.email}`}>{r.email}</a><br />{r.phone}</td>
+                      <td><a href={`mailto:${r.email}`}>{r.email}</a><br /><Phone phone={r.phone} name={r.parent_name || r.student_name}
+                        text={`Assalam o Alaikum, this is AEH Education Hub about ${r.student_name}'s registration for ${r.course_name || "our course"}.`} /></td>
                       <td>{r.course_name || r.course_id}{r.notes && <><br /><small className="muted">{r.notes}</small></>}</td>
                       <td><StatusSelect key={r.status} value={r.status} options={["new", "contacted", "enrolled", "declined"]}
                         save={(status) => sb().from("registrations").update({ status }).eq("id", r.id)} /></td>
@@ -329,7 +333,7 @@ export function AdminMessages() {
                 <StatusSelect value={m.status} options={["new", "replied", "closed"]} save={(status) => sb().from("contact_messages").update({ status }).eq("id", m.id)} />
               </div>
               <p>{m.message}</p>
-              <small className="muted">{m.name} · <a href={`mailto:${m.email}`}>{m.email}</a>{m.phone && ` · ${m.phone}`} · {fmtDate(m.created_at)}</small>
+              <small className="muted">{m.name} · <a href={`mailto:${m.email}`}>{m.email}</a>{m.phone && <> · <Phone phone={m.phone} name={m.name} /></>} · {fmtDate(m.created_at)}</small>
             </article>
           )) : <Empty title="No messages yet">Messages from the contact form appear here.</Empty>}
         </>
@@ -418,6 +422,19 @@ export function AdminAccounts() {
       <h2>Create Account</h2>
       <p className="muted">Create login accounts for students and teachers. The account is ready to use straight away; share the login details with the person.</p>
       <CreateAccount />
+    </>
+  );
+}
+
+export function AdminAttendance() {
+  const [course, setCourse] = useState(getCourses()[0].id);
+  return (
+    <>
+      <div className="portal-toolbar card">
+        <label htmlFor="at-course">Course</label>
+        <select id="at-course" value={course} onChange={(e) => setCourse(e.target.value)}><CourseOptions /></select>
+      </div>
+      <Attendance key={course} course={course} />
     </>
   );
 }

@@ -2,11 +2,11 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { CATEGORIES, courseName, getCourses } from "@/lib/courses";
-import { joinLabel, minutesOf, pkNow, platformOf, REMINDER_CHOICES } from "@/lib/live";
+import { joinLabel, minutesOf, pkNow, platformOf, REMINDER_CHOICES, waLink } from "@/lib/live";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { NotificationLog, ScheduleSlot } from "@/lib/types";
 import { hm } from "./Timetable";
-import { DataTable, Empty, fmtDate, friendly, Loaded, Msg, must, useAsync, useBusy, type Note } from "./ui";
+import { DataTable, Empty, fmtDate, friendly, Loaded, Msg, must, useAsync, useBusy, WaIcon, type Note } from "./ui";
 
 const sb = () => supabaseBrowser();
 
@@ -66,6 +66,15 @@ function SendLink({ counts, onSent }: { counts: Record<string, number>; onSent: 
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const students = [...picked].reduce((n, id) => n + (counts[id] ?? 0), 0);
 
+  const shareOnWhatsApp = (form: HTMLFormElement) => {
+    const f = new FormData(form), link = String(f.get("link")).trim();
+    if (!/^https:\/\/\S+$/i.test(link)) return setNote({ text: "Paste the class link first, then share it.", error: true });
+    const title = String(f.get("title")).trim(), message = String(f.get("message")).trim();
+    const classes = [...picked].map(courseName).join(", ");
+    const text = [title || `Live class (${platformOf(link)})`, classes, message, `Join here: ${link}`, "— AEH Education Hub"].filter(Boolean).join("\n");
+    window.open(waLink(text), "_blank", "noopener");
+  };
+
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget, f = new FormData(form);
@@ -124,7 +133,12 @@ function SendLink({ counts, onSent }: { counts: Record<string, number>; onSent: 
         ) : null;
       }) : <p className="muted">No classes have active students yet. Untick &quot;Only classes with students&quot; to see every class.</p>}
 
-      <button className="btn btn-primary" type="submit" style={{ marginTop: 18 }} disabled={busy}>{busy ? "Sending…" : "Send link"}</button>
+      <div className="btn-row" style={{ marginTop: 18 }}>
+        <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Sending…" : "Send link"}</button>
+        <button className="btn btn-wa" type="button" onClick={(e) => shareOnWhatsApp(e.currentTarget.form!)} title="Opens WhatsApp so you can post the link in a class group">
+          <WaIcon /> Share on WhatsApp
+        </button>
+      </div>
       <Msg note={note} />
     </form>
   );
@@ -154,7 +168,13 @@ function TodayClasses({ slots, links, log, reload }: { slots: ScheduleSlot[]; li
               <tr key={s.id}>
                 <td>{hm(s.start_time)} – {hm(s.end_time)}{live && <><br /><span className="pill live-pill">Live now</span></>}</td>
                 <td>{courseName(s.course_id)}{s.note && <><br /><small className="muted">{s.note}</small></>}</td>
-                <td>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{joinLabel(url)}</a> : <span className="muted">No link yet</span>}</td>
+                <td>{url ? (
+                  <span className="tt-actions" style={{ justifyContent: "flex-start" }}>
+                    <a href={url} target="_blank" rel="noopener noreferrer">{joinLabel(url)}</a>
+                    <a className="icon-link wa" target="_blank" rel="noopener noreferrer" title="Share on WhatsApp"
+                      href={waLink(`${courseName(s.course_id)} class today at ${hm(s.start_time)} (Pakistan time).\nJoin here: ${url}\n\n— AEH Education Hub`)}><WaIcon /></a>
+                  </span>
+                ) : <span className="muted">No link yet</span>}</td>
                 <td>
                   <select className="select-sm" aria-label="Reminder" value={s.remind_minutes ?? ""} disabled={busy} onChange={(e) => setReminder(s.id, e.target.value)}>
                     {REMINDER_CHOICES.map((m) => <option key={m ?? "off"} value={m ?? ""}>{m ? `${m} min before` : "Off"}</option>)}

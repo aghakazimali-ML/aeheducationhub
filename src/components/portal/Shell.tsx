@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { LOGIN_PATH } from "@/lib/paths";
 import { useMe } from "./context";
+import { InstallApp, ThemeToggle } from "./Theme";
 
 export type NavLink = { href: string; label: string };
 
@@ -31,6 +32,8 @@ export function PortalShell({ kind, nav, toolbar, children }: { kind: keyof type
             <h1>Welcome, {me.full_name || me.email}</h1>
           </div>
           <div className="btn-row">
+            <InstallApp />
+            <ThemeToggle />
             {me.role === "admin" && (
               kind === "admin"
                 ? <Link className="btn btn-outline btn-sm" href="/portal/teacher">Teacher view</Link>
