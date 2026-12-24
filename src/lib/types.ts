@@ -1,5 +1,5 @@
 // Shapes of the database rows the app reads. Regenerate with `supabase gen types` as the LMS grows.
-export type Role = "student" | "teacher" | "admin";
+export type Role = "student" | "teacher" | "admin" | "parent";
 
 export type Profile = {
   id: string;
@@ -61,5 +61,19 @@ export type NotificationLog = {
   recipients: number;
   status: "pending" | "sent" | "failed" | "no_recipients" | "not_configured";
   error: string | null;
+  created_at: string;
+};
+
+export type Fee = {
+  id: number;
+  student_id: string;
+  course_id: string;
+  month: string; // YYYY-MM-01
+  amount: number; // rupees
+  status: "due" | "paid" | "waived";
+  paid_on: string | null;
+  method: "cash" | "jazzcash" | "easypaisa" | "bank" | "other" | null;
+  reference: string | null;
+  note: string | null;
   created_at: string;
 };

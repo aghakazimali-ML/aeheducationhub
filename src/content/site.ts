@@ -28,6 +28,13 @@ export const FEATURES = {
   marks: false,
 } as const;
 
+// How students and parents pay, shown on their Fees page. Add the academy's real account details here,
+// e.g. { label: "JazzCash", value: "0300 0000000 (Account name)" }. Nothing is shown for an empty list.
+export const FEE_PAYMENT = {
+  note: "Pay by JazzCash, Easypaisa or bank transfer, then send the receipt on WhatsApp. Your fee is marked paid once the admin confirms it.",
+  accounts: [] as { label: string; value: string }[],
+};
+
 export const FAQS: [string, string][] = [
   ["How do I enrol?", "Register on the website and pick your course. Our team confirms your seat and fee, an admin approves your registration and creates your student account, and you can then log in to your portal."],
   ["Can I watch lectures again?", "Yes. Recorded lectures stay available for the length of your course."],

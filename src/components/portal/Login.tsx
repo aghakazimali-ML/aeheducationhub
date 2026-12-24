@@ -9,7 +9,7 @@ import type { Profile, Role } from "@/lib/types";
 import { LOGIN_PATH } from "@/lib/paths";
 import { friendly, Msg, useBusy, type Note } from "./ui";
 
-const HOME: Record<Role, string> = { student: "/portal/student", teacher: "/portal/teacher", admin: "/portal/admin" };
+const HOME: Record<Role, string> = { student: "/portal/student", teacher: "/portal/teacher", admin: "/portal/admin", parent: "/portal/parent" };
 const isPendingTeacher = (p: Profile) => p.role === "student" && p.requested_role === "teacher";
 
 async function loadProfile(): Promise<Profile | null> {
@@ -31,10 +31,15 @@ const SIDE = {
     title: "Teacher Portal", text: "Manage your classes, students and timetable.",
     points: ["See your classes and student lists", "Set your weekly timetable and class link", "Post announcements", "Manage your profile"],
   },
+  parent: {
+    title: "Parent Portal", text: "Follow your child's classes, attendance and fees.",
+    points: ["Your child's courses and live class times", "Attendance for every class", "Fees due and paid", "Announcements from teachers"],
+  },
 };
-const LABEL = { student: "Student", teacher: "Teacher" };
+const LABEL = { student: "Student", parent: "Parent", teacher: "Teacher" };
+const ROLE_LABEL: Record<Role, string> = { student: "Student", parent: "Parent", teacher: "Teacher", admin: "Teacher" };
 
-export function Login({ role }: { role: "student" | "teacher" }) {
+export function Login({ role }: { role: "student" | "teacher" | "parent" }) {
   const router = useRouter();
   const params = useSearchParams();
   const [panel, setPanel] = useState<Panel>("signin");
@@ -64,7 +69,7 @@ export function Login({ role }: { role: "student" | "teacher" }) {
       }
       if (p.role !== role && !(role === "teacher" && p.role === "admin")) {
         await sb.auth.signOut();
-        return setNote({ text: `This is ${p.role === "admin" ? "an" : "a"} ${p.role} account. Please sign in on the ${p.role === "student" ? "Student" : "Teacher"} login page.`, error: true, link: LOGIN_PATH[p.role] });
+        return setNote({ text: `This is ${p.role === "admin" ? "an" : "a"} ${p.role} account. Please sign in on the ${ROLE_LABEL[p.role]} login page.`, error: true, link: LOGIN_PATH[p.role] });
       }
       router.replace(HOME[p.role]);
       router.refresh();
@@ -98,7 +103,7 @@ export function Login({ role }: { role: "student" | "teacher" }) {
           <h2>Welcome back</h2>
           <p className="muted" style={{ marginTop: -6 }}>Log in to your {role} portal.</p>
           <nav className="auth-tabs" aria-label="Portal">
-            {(["student", "teacher"] as const).map((r) => (
+            {(["student", "parent", "teacher"] as const).map((r) => (
               <Link key={r} className={`auth-tab${role === r ? " active" : ""}`} href={LOGIN_PATH[r]} aria-current={role === r ? "page" : undefined}>{LABEL[r]}</Link>
             ))}
           </nav>
@@ -119,10 +124,12 @@ export function Login({ role }: { role: "student" | "teacher" }) {
             </form>
           )}
           <Msg note={note} />
-          {note?.link && <p style={{ textAlign: "center", marginTop: 8 }}><Link className="btn btn-outline btn-sm" href={note.link}>Go to the {note.link === LOGIN_PATH.student ? "Student" : "Teacher"} login</Link></p>}
+          {note?.link && <p style={{ textAlign: "center", marginTop: 8 }}><Link className="btn btn-outline btn-sm" href={note.link}>Go to the {note.link === LOGIN_PATH.student ? "Student" : note.link === LOGIN_PATH.parent ? "Parent" : "Teacher"} login</Link></p>}
           <p style={{ fontSize: ".88rem", color: "var(--muted)", marginTop: 20, textAlign: "center" }}>
             {role === "teacher"
               ? <>Teacher accounts are created by the AEH admin. <Link href="/contact">Contact us</Link> if you need access.</>
+              : role === "parent"
+              ? <>Parent accounts are created by AEH Education Hub for parents of enrolled students. <Link href="/contact">Contact us</Link> to get yours.</>
               : <>New here? <Link href="/register">Register as a student</Link>. Your account is created once the admin approves your registration.</>}
           </p>
         </div>

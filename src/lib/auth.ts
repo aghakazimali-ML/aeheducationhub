@@ -2,7 +2,7 @@ import "server-only";
 import { supabaseServer } from "./supabase/server";
 import type { Profile, Role } from "./types";
 
-export const PORTAL_HOME: Record<Role, string> = { student: "/portal/student", teacher: "/portal/teacher", admin: "/portal/admin" };
+export const PORTAL_HOME: Record<Role, string> = { student: "/portal/student", teacher: "/portal/teacher", admin: "/portal/admin", parent: "/portal/parent" };
 
 /** The signed-in user's profile, or null. */
 export async function getProfile(): Promise<Profile | null> {

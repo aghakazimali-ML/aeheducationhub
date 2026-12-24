@@ -17,11 +17,13 @@ const NAV = [
   { href: "/portal/admin/registrations", label: "Registrations" },
   { href: "/portal/admin/accounts", label: "Create Account" },
   { href: "/portal/admin/users", label: "Users & Roles" },
+  { href: "/portal/admin/parents", label: "Parents" },
   { href: "/portal/admin/enrollments", label: "Enrollments" },
   { href: "/portal/admin/teachers", label: "Teacher Assignments" },
   { href: "/portal/admin/timetable", label: "Timetable" },
   { href: "/portal/admin/live", label: "Live Classes" },
   { href: "/portal/admin/attendance", label: "Attendance" },
+  { href: "/portal/admin/fees", label: "Fees" },
   { href: "/portal/admin/announcements", label: "Announcements" },
   { href: "/portal/admin/messages", label: "Messages" },
   { href: "/portal/admin/profile", label: "My Profile" },
@@ -99,7 +101,7 @@ export function AdminUsers() {
                   <td>
                     <select className="select-sm" value={u.role} disabled={u.id === me.id} aria-label={`Role for ${u.email}`}
                       onChange={(e) => setRole(u.id, e.target.value as Role)}>
-                      {["student", "teacher", "admin"].map((r) => <option key={r}>{r}</option>)}
+                      {["student", "parent", "teacher", "admin"].map((r) => <option key={r}>{r}</option>)}
                     </select>
                   </td>
                 </tr>
@@ -344,10 +346,22 @@ export function AdminMessages() {
 
 type Created = { id: string; email: string; password: string; generated: boolean; warnings: string[] };
 
-/** Creates a student or teacher account through the admin-create-user Edge Function. */
-export function CreateAccount({ from, onDone, onClose }: { from?: Registration; onDone?: () => void; onClose?: () => void }) {
+type ParentFor = { childId: string; childName: string; name?: string; phone?: string };
+
+/** The student accounts, for choosing a parent's child. */
+function useStudents(enabled: boolean) {
+  return useAsync(async () => enabled
+    ? must(await sb().from("profiles").select("id, full_name, email").eq("role", "student").order("full_name")) as Pick<Profile, "id" | "full_name" | "email">[]
+    : [], [enabled]);
+}
+
+/** Creates a student, teacher or parent account through the admin-create-user Edge Function. */
+export function CreateAccount({ from, parentFor, onDone, onClose }: { from?: Registration; parentFor?: ParentFor; onDone?: () => void; onClose?: () => void }) {
   const [note, setNote] = useState<Note>(null);
   const [done, setDone] = useState<(Created & { name: string; role: string }) | null>(null);
+  const [role, setRole] = useState<"student" | "teacher" | "parent">(parentFor ? "parent" : "student");
+  const [addParent, setAddParent] = useState<ParentFor | null>(null);
+  const students = useStudents(role === "parent" && !parentFor);
   const [busy, run] = useBusy();
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -355,8 +369,10 @@ export function CreateAccount({ from, onDone, onClose }: { from?: Registration; 
     const form = e.currentTarget, f = new FormData(form);
     const body = {
       full_name: String(f.get("full_name")).trim(), email: String(f.get("email")).trim(), phone: String(f.get("phone")).trim(),
-      role: String(f.get("role")), course_id: String(f.get("course")) || null, password: String(f.get("password")), registration_id: from?.id ?? null,
+      role, course_id: role === "parent" ? null : String(f.get("course") ?? "") || null, password: String(f.get("password")), registration_id: from?.id ?? null,
+      student_ids: role === "parent" ? [parentFor?.childId ?? String(f.get("child") ?? "")].filter(Boolean) : [],
     };
+    if (role === "parent" && !body.student_ids.length) return setNote({ text: "Choose the parent's child.", error: true });
     run(async () => {
       const { data, error } = await sb().functions.invoke<Created>("admin-create-user", { body });
       if (error) {
@@ -368,6 +384,7 @@ export function CreateAccount({ from, onDone, onClose }: { from?: Registration; 
     });
   };
 
+  if (addParent) return <CreateAccount parentFor={addParent} onDone={onDone} onClose={() => { setAddParent(null); setDone(null); onClose?.(); }} />;
   if (done) {
     const portal = LOGIN_PATH[done.role as Role].slice(1);
     const msg = `Assalam o Alaikum ${done.name}! Your AEH Education Hub ${done.role} account is ready.\nLog in: ${SITE.url}/${portal}\nEmail: ${done.email}\nPassword: ${done.password}\nPlease change your password after logging in (My Profile).`;
@@ -384,6 +401,11 @@ export function CreateAccount({ from, onDone, onClose }: { from?: Registration; 
         <div className="btn-row">
           <button className="btn btn-primary btn-sm" type="button" onClick={() => navigator.clipboard?.writeText(msg)}>Copy login details</button>
           <a className="btn btn-outline btn-sm" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
+          {done.role === "student" && (
+            <button className="btn btn-outline btn-sm" type="button" onClick={() => setAddParent({ childId: done.id, childName: done.name, name: from?.parent_name ?? undefined, phone: from?.phone })}>
+              Create a parent account{from?.parent_name ? ` for ${from.parent_name}` : ""}
+            </button>
+          )}
           <button className="btn btn-soft btn-sm" type="button" onClick={() => { setDone(null); onClose?.(); }}>{onClose ? "Close" : "Create another"}</button>
         </div>
       </div>
@@ -391,20 +413,33 @@ export function CreateAccount({ from, onDone, onClose }: { from?: Registration; 
   }
   return (
     <form className="card form-card" style={{ maxWidth: "none" }} onSubmit={submit}>
-      <h3>{from ? `Approve ${from.student_name}` : "Create a student or teacher account"}</h3>
+      <h3>{from ? `Approve ${from.student_name}` : parentFor ? `Parent account for ${parentFor.childName}` : "Create an account"}</h3>
       <div className="form-grid">
-        <div><label htmlFor="ca-name">Full name</label><input id="ca-name" name="full_name" required maxLength={120} defaultValue={from?.student_name} /></div>
+        <div><label htmlFor="ca-name">Full name</label><input id="ca-name" name="full_name" required maxLength={120} defaultValue={from?.student_name ?? parentFor?.name} /></div>
         <div><label htmlFor="ca-email">Email</label><input id="ca-email" name="email" type="email" required maxLength={200} defaultValue={from?.email} /></div>
-        <div><label htmlFor="ca-phone">Phone</label><input id="ca-phone" name="phone" type="tel" maxLength={40} defaultValue={from?.phone} /></div>
+        <div><label htmlFor="ca-phone">Phone</label><input id="ca-phone" name="phone" type="tel" maxLength={40} defaultValue={from?.phone ?? parentFor?.phone} /></div>
         <div>
           <label htmlFor="ca-role">Account type</label>
-          <select id="ca-role" name="role" defaultValue="student" disabled={!!from}><option value="student">Student</option><option value="teacher">Teacher</option></select>
-          {from && <input type="hidden" name="role" value="student" />}
+          <select id="ca-role" value={role} disabled={!!from || !!parentFor} onChange={(e) => setRole(e.target.value as typeof role)}>
+            <option value="student">Student</option><option value="parent">Parent</option><option value="teacher">Teacher</option>
+          </select>
         </div>
-        <div>
-          <label htmlFor="ca-course">{from ? "Enrol in course" : "Course (students: enrol · teachers: assign)"}</label>
-          <select id="ca-course" name="course" defaultValue={from?.course_id ?? ""}><option value="">No course yet</option><CourseOptions /></select>
-        </div>
+        {role === "parent" ? (
+          <div>
+            <label htmlFor="ca-child">Child (student account)</label>
+            {parentFor ? <input id="ca-child" value={parentFor.childName} disabled /> : (
+              <select id="ca-child" name="child" required defaultValue="">
+                <option value="" disabled>{students.loading ? "Loading students…" : "Choose the student"}</option>
+                {(students.data ?? []).map((st) => <option key={st.id} value={st.id}>{st.full_name || st.email} · {st.email}</option>)}
+              </select>
+            )}
+          </div>
+        ) : (
+          <div>
+            <label htmlFor="ca-course">{from ? "Enrol in course" : "Course (students: enrol · teachers: assign)"}</label>
+            <select id="ca-course" name="course" defaultValue={from?.course_id ?? ""}><option value="">No course yet</option><CourseOptions /></select>
+          </div>
+        )}
         <div><label htmlFor="ca-pass">Password (leave empty to generate one)</label><input id="ca-pass" name="password" type="text" minLength={8} maxLength={72} autoComplete="new-password" /></div>
       </div>
       <div className="btn-row" style={{ marginTop: 16 }}>
@@ -420,7 +455,7 @@ export function AdminAccounts() {
   return (
     <>
       <h2>Create Account</h2>
-      <p className="muted">Create login accounts for students and teachers. The account is ready to use straight away; share the login details with the person.</p>
+      <p className="muted">Create login accounts for students, parents and teachers. The account is ready to use straight away; share the login details with the person. A parent account follows its child&apos;s classes, attendance and fees — link more children under Parents.</p>
       <CreateAccount />
     </>
   );

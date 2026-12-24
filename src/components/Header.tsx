@@ -44,6 +44,7 @@ export function Header() {
               </li>
             ))}
             <li className="mobile-only"><Link href="/student-login">Student Login</Link></li>
+            <li className="mobile-only"><Link href="/parent-login">Parent Login</Link></li>
             <li className="mobile-only"><Link href="/teacher-login">Teacher Login</Link></li>
           </ul>
         </nav>

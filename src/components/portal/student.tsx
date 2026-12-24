@@ -11,6 +11,7 @@ import { joinLabel } from "@/lib/live";
 import { Linkify } from "./ui";
 import { useMe } from "./context";
 import { ResourceItem } from "./Resources";
+import { FeeList } from "./fees";
 import { PortalShell } from "./Shell";
 import { DataTable, Empty, fmtDate, Loaded, must, useAsync } from "./ui";
 
@@ -20,6 +21,7 @@ const NAV = [
   { href: "/portal/student/announcements", label: "Announcements" },
   ...(FEATURES.resources ? [{ href: "/portal/student/resources", label: "Lectures & Notes" }] : []),
   ...(FEATURES.marks || FEATURES.attendance ? [{ href: "/portal/student/progress", label: FEATURES.marks ? "My Progress" : "My Attendance" }] : []),
+  { href: "/portal/student/fees", label: "My Fees" },
   { href: "/portal/student/profile", label: "My Profile" },
 ];
 
@@ -217,3 +219,13 @@ function Progress({ ids }: { ids: string[] }) {
   );
 }
 export const StudentProgress = () => <Page title="Attendance">{(d) => <Progress ids={d.ids} />}</Page>;
+
+export function StudentFees() {
+  const { me } = useMe();
+  return (
+    <>
+      <h2>My Fees</h2>
+      <FeeList studentIds={[me.id]} />
+    </>
+  );
+}

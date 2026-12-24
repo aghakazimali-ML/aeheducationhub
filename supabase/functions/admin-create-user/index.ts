@@ -1,4 +1,5 @@
-// Creates a student or teacher account. Only signed-in admins may call it.
+// Creates a student, teacher or parent account. Only signed-in admins may call it.
+// A parent account is linked to the students given in student_ids.
 // The service-role key is read from the function's environment and never leaves Supabase.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -39,7 +40,9 @@ Deno.serve(async (req) => {
   const email = String(body.email ?? "").trim().toLowerCase();
   const fullName = String(body.full_name ?? "").trim().slice(0, 120);
   const phone = String(body.phone ?? "").trim().slice(0, 40) || null;
-  const role = body.role === "teacher" ? "teacher" : "student";
+  const role = body.role === "teacher" ? "teacher" : body.role === "parent" ? "parent" : "student";
+  const studentIds = (Array.isArray(body.student_ids) ? body.student_ids : []).map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 10);
+  if (role === "parent" && !studentIds.length) return json({ error: "Choose the parent's child (the student account)." }, 400);
   const courseId = body.course_id ? String(body.course_id).slice(0, 120) : null;
   const registrationId = body.registration_id ? Number(body.registration_id) : null;
   let password = String(body.password ?? "");
@@ -59,11 +62,15 @@ Deno.serve(async (req) => {
   const id = created.user.id;
 
   const warnings: string[] = [];
-  if (role === "teacher") {
-    const { error: e } = await caller.rpc("set_user_role", { target: id, new_role: "teacher" });
-    if (e) warnings.push("The account was created, but the teacher role could not be set: " + e.message);
+  if (role !== "student") {
+    const { error: e } = await caller.rpc("set_user_role", { target: id, new_role: role });
+    if (e) warnings.push(`The account was created, but the ${role} role could not be set: ` + e.message);
   }
-  if (courseId) {
+  if (role === "parent") {
+    const { error: e } = await caller.from("parent_links").insert(studentIds.map((student_id) => ({ parent_id: id, student_id })));
+    if (e) warnings.push("The account was created, but it could not be linked to the student: " + e.message);
+  }
+  if (courseId && role !== "parent") {
     const { error: e } = role === "teacher"
       ? await caller.from("course_teachers").insert({ course_id: courseId, teacher_id: id })
       : await caller.from("enrollments").insert({ course_id: courseId, student_id: id });

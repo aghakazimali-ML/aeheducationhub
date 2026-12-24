@@ -10,7 +10,7 @@ import { InstallApp, ThemeToggle } from "./Theme";
 
 export type NavLink = { href: string; label: string };
 
-const TITLES = { student: "Student Portal", teacher: "Teacher Portal", admin: "Admin Panel" };
+const TITLES = { student: "Student Portal", teacher: "Teacher Portal", admin: "Admin Panel", parent: "Parent Portal" };
 
 export function PortalShell({ kind, nav, toolbar, children }: { kind: keyof typeof TITLES; nav: NavLink[]; toolbar?: ReactNode; children: ReactNode }) {
   const { me } = useMe();

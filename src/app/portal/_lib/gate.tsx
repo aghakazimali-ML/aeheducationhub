@@ -5,7 +5,7 @@ import type { Role } from "@/lib/types";
 import { LOGIN_PATH } from "@/lib/paths";
 import { MeProvider } from "@/components/portal/context";
 
-const ALLOWED: Record<Role, Role[]> = { student: ["student"], teacher: ["teacher"], admin: ["admin"] };
+const ALLOWED: Record<Role, Role[]> = { student: ["student"], teacher: ["teacher"], admin: ["admin"], parent: ["parent"] };
 
 async function Gate({ kind, children }: { kind: Role; children: ReactNode }) {
   const me = await getProfile();

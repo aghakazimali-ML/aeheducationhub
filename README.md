@@ -52,6 +52,18 @@ Student login and Teacher login. `sitemap.xml`, `robots.txt`, Open Graph images 
   `class-reminders` (run every 5 minutes by the database's `pg_cron` to email reminders before each class). Their email
   code is shared in `supabase/functions/_shared/mail.ts`.
 
+## Fees and the parent portal
+
+- **Fees** (Admin → Fees): set each course's monthly fee, press "Create <month> fees" to add a fee for every active
+  enrollment (existing fees are left alone), add one-off fees, then Mark paid (date, method, reference), Waive or Undo.
+  Unpaid rows have a WhatsApp reminder button (to the parent's phone if a parent is linked). Download CSV for records.
+- **Payment details** shown to students and parents live in `FEE_PAYMENT` in `src/content/site.ts`: add the academy's
+  JazzCash / Easypaisa / bank account there. Students and parents get a "Send receipt on WhatsApp" button.
+- **Parents** sign in at `/parent-login`. Create them under Create Account (choose "Parent" and the child), or right after
+  approving a student. Link more children under Admin → Parents. A parent sees only their linked children's courses,
+  timetable, attendance, fees and announcements, and cannot change anything. Database rules enforce this
+  (`supabase/migrations/20261223120000_fees_and_parents.sql`).
+
 ## Portal extras
 - **Admin dashboard** (`/portal/admin`): new registrations, unread messages, active students, today's classes (live now, Join,
   share on WhatsApp), workshop seats left, latest registrations and quick actions. Users & Roles moved to `/portal/admin/users`.
