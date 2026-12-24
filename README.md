@@ -54,6 +54,9 @@ Student login and Teacher login. `sitemap.xml`, `robots.txt`, Open Graph images 
 
 ## Fees and the parent portal
 
+Fee tracking is part of the paid package and is switched off (`FEATURES.fees = false` in `src/content/site.ts`).
+Set it to `true` to show the Fees pages to admins, students and parents. The parent portal is on.
+
 - **Fees** (Admin → Fees): set each course's monthly fee, press "Create <month> fees" to add a fee for every active
   enrollment (existing fees are left alone), add one-off fees, then Mark paid (date, method, reference), Waive or Undo.
   Unpaid rows have a WhatsApp reminder button (to the parent's phone if a parent is linked). Download CSV for records.

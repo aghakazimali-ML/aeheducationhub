@@ -32,8 +32,8 @@ const SIDE = {
     points: ["See your classes and student lists", "Set your weekly timetable and class link", "Post announcements", "Manage your profile"],
   },
   parent: {
-    title: "Parent Portal", text: "Follow your child's classes, attendance and fees.",
-    points: ["Your child's courses and live class times", "Attendance for every class", "Fees due and paid", "Announcements from teachers"],
+    title: "Parent Portal", text: "Follow your child's classes and attendance.",
+    points: ["Your child's courses and live class times", "Attendance for every class", "Announcements from teachers", "Teacher contact details"],
   },
 };
 const LABEL = { student: "Student", parent: "Parent", teacher: "Teacher" };

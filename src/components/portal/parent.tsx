@@ -9,13 +9,13 @@ import { FeeList, rupees } from "./fees";
 import { PortalShell } from "./Shell";
 import { CalendarExport, loadSlots, NextClass, WeekView } from "./Timetable";
 import { DataTable, Empty, fmtDate, Linkify, Loaded, must, Phone, useAsync } from "./ui";
-import { SITE } from "@/content/site";
+import { FEATURES, SITE } from "@/content/site";
 
 const NAV = [
   { href: "/portal/parent", label: "Overview" },
   { href: "/portal/parent/timetable", label: "Timetable" },
   { href: "/portal/parent/attendance", label: "Attendance" },
-  { href: "/portal/parent/fees", label: "Fees" },
+  ...(FEATURES.fees ? [{ href: "/portal/parent/fees", label: "Fees" }] : []),
   { href: "/portal/parent/announcements", label: "Announcements" },
   { href: "/portal/parent/profile", label: "My Profile" },
 ];
@@ -128,16 +128,16 @@ export function ParentOverview() {
 
 function Overview({ v }: { v: View }) {
   const att = useAttendance(v.child.id);
-  const fees = useAsync(async () => must(await supabaseBrowser().from("fees").select("*").eq("student_id", v.child.id).eq("status", "due")) as Fee[], [v.child.id]);
+  const fees = useAsync(async () => !FEATURES.fees ? [] : must(await supabaseBrowser().from("fees").select("*").eq("student_id", v.child.id).eq("status", "due")) as Fee[], [v.child.id]);
   const owed = (fees.data ?? []).reduce((n, f) => n + f.amount, 0);
   const all = rate(att.data ?? []);
   return (
     <>
       <NextClass slots={v.slots} links={v.links} />
-      <div className="grid grid-3 dash-stats">
+      <div className={`grid ${FEATURES.fees ? "grid-3" : "grid-2"} dash-stats`}>
         <div className="card stat-card"><small>Courses</small><strong>{v.courses.length}</strong><span className="muted">Active enrollments</span></div>
         <div className="card stat-card"><small>Attendance</small><strong>{all === null ? "—" : `${all}%`}</strong><span className="muted">{att.data?.length ? `${att.data.filter((r) => r.present).length} of ${att.data.length} classes` : "No classes recorded yet"}</span></div>
-        <div className={`card stat-card${owed ? " alert" : ""}`}><small>Fees due</small><strong>{fees.loading ? "…" : owed ? rupees(owed) : "Rs 0"}</strong><span className="muted">{owed ? "See Fees to pay" : "All paid"}</span></div>
+        {FEATURES.fees && <div className={`card stat-card${owed ? " alert" : ""}`}><small>Fees due</small><strong>{fees.loading ? "…" : owed ? rupees(owed) : "Rs 0"}</strong><span className="muted">{owed ? "See Fees to pay" : "All paid"}</span></div>}
       </div>
       <div className="grid grid-2">
         {v.courses.map((id) => {

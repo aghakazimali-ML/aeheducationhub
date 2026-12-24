@@ -21,7 +21,7 @@ const NAV = [
   { href: "/portal/student/announcements", label: "Announcements" },
   ...(FEATURES.resources ? [{ href: "/portal/student/resources", label: "Lectures & Notes" }] : []),
   ...(FEATURES.marks || FEATURES.attendance ? [{ href: "/portal/student/progress", label: FEATURES.marks ? "My Progress" : "My Attendance" }] : []),
-  { href: "/portal/student/fees", label: "My Fees" },
+  ...(FEATURES.fees ? [{ href: "/portal/student/fees", label: "My Fees" }] : []),
   { href: "/portal/student/profile", label: "My Profile" },
 ];
 

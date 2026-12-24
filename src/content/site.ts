@@ -26,6 +26,7 @@ export const FEATURES = {
   resources: false,
   attendance: true, // students are marked present when they press Join; teachers and admins can adjust
   marks: false,
+  fees: false, // fee tracking (admin Fees page, student My Fees, parent Fees): part of the paid package
 } as const;
 
 // How students and parents pay, shown on their Fees page. Add the academy's real account details here,

@@ -5,7 +5,7 @@ import { CATEGORIES, courseName, getCourse, getCourses } from "@/lib/courses";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { LOGIN_PATH } from "@/lib/paths";
 import type { Announcement, ContactMessage, CourseTeacher, Enrollment, Profile, Registration, Role } from "@/lib/types";
-import { SITE } from "@/content/site";
+import { FEATURES, SITE } from "@/content/site";
 import { ScheduleEditor } from "./Timetable";
 import { Attendance } from "./teacher";
 import { useMe } from "./context";
@@ -23,7 +23,7 @@ const NAV = [
   { href: "/portal/admin/timetable", label: "Timetable" },
   { href: "/portal/admin/live", label: "Live Classes" },
   { href: "/portal/admin/attendance", label: "Attendance" },
-  { href: "/portal/admin/fees", label: "Fees" },
+  ...(FEATURES.fees ? [{ href: "/portal/admin/fees", label: "Fees" }] : []),
   { href: "/portal/admin/announcements", label: "Announcements" },
   { href: "/portal/admin/messages", label: "Messages" },
   { href: "/portal/admin/profile", label: "My Profile" },
@@ -455,7 +455,7 @@ export function AdminAccounts() {
   return (
     <>
       <h2>Create Account</h2>
-      <p className="muted">Create login accounts for students, parents and teachers. The account is ready to use straight away; share the login details with the person. A parent account follows its child&apos;s classes, attendance and fees — link more children under Parents.</p>
+      <p className="muted">Create login accounts for students, parents and teachers. The account is ready to use straight away; share the login details with the person. A parent account follows its child&apos;s classes and attendance — link more children under Parents.</p>
       <CreateAccount />
     </>
   );
