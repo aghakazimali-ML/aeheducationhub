@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: aeheducationhub
+    runtime: node
+    plan: free
+    region: singapore
+    branch: claude/fervent-bell-vdb9sc
+    # RENDER_EXTERNAL_URL is this service's own address. After adding a domain, put that domain here instead.
+    buildCommand: npm ci --include=dev && NEXT_PUBLIC_SITE_URL=$RENDER_EXTERNAL_URL npm run build
+    startCommand: npm start
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
