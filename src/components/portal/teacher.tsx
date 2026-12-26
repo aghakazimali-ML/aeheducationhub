@@ -9,7 +9,7 @@ import { useMe } from "./context";
 import { loadSlots, ScheduleEditor, WeekView } from "./Timetable";
 import { BUCKET, ResourceItem } from "./Resources";
 import { PortalShell } from "./Shell";
-import { DataTable, Empty, fmtDate, Phone, friendly, KINDS, Linkify, Loaded, Msg, must, today, useAsync, useBusy, type Note } from "./ui";
+import { DataTable, EmailChoices, emailAnnouncements, Empty, fmtDate, Phone, friendly, KINDS, Linkify, Loaded, Msg, must, today, useAsync, useBusy, type Note } from "./ui";
 
 const NAV = [
   { href: "/portal/teacher", label: "My Classes & Students" },
@@ -104,9 +104,10 @@ function Announcements({ course }: { course: string }) {
     e.preventDefault();
     const form = e.currentTarget, f = new FormData(form);
     run(async () => {
-      const { error } = await supabaseBrowser().from("announcements").insert({ course_id: course, title: String(f.get("title")).trim(), body: String(f.get("body")).trim() });
+      const { data, error } = await supabaseBrowser().from("announcements").insert({ course_id: course, title: String(f.get("title")).trim(), body: String(f.get("body")).trim() }).select("id");
       if (error) return setNote({ text: friendly(error), error: true });
-      form.reset(); setNote({ text: "Posted to students." }); q.reload();
+      const mail = f.get("email") ? await emailAnnouncements((data ?? []).map((r) => r.id as number), { parents: !!f.get("parents") }) : null;
+      form.reset(); setNote({ text: mail ? `Posted to students. ${mail.text}` : "Posted to students.", error: mail?.error }); q.reload();
     });
   };
   const remove = async (id: number) => {
@@ -122,6 +123,7 @@ function Announcements({ course }: { course: string }) {
       <form className="card form-card" style={{ maxWidth: "none" }} onSubmit={post}>
         <label htmlFor="a-title">Title</label><input id="a-title" name="title" required maxLength={200} />
         <label htmlFor="a-body" style={{ marginTop: 12 }}>Message</label><textarea id="a-body" name="body" rows={4} maxLength={5000} />
+        <EmailChoices />
         <button className="btn btn-primary" type="submit" style={{ marginTop: 14 }} disabled={busy}>{busy ? "Please wait…" : "Post to students"}</button>
         <Msg note={note} />
       </form>

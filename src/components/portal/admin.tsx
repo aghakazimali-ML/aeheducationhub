@@ -10,7 +10,7 @@ import { ScheduleEditor } from "./Timetable";
 import { Attendance } from "./teacher";
 import { useMe } from "./context";
 import { PortalShell } from "./Shell";
-import { DataTable, Empty, fmtDate, friendly, Linkify, Loaded, Phone, Msg, must, useAsync, useBusy, type Note } from "./ui";
+import { DataTable, EmailChoices, emailAnnouncements, Empty, fmtDate, friendly, Linkify, Loaded, Phone, Msg, must, useAsync, useBusy, type Note } from "./ui";
 
 const NAV = [
   { href: "/portal/admin", label: "Dashboard" },
@@ -507,9 +507,11 @@ export function AdminAnnouncements() {
     if (!courses.length) return setNote({ text: "No course has enrolled students yet.", error: true });
     run(async () => {
       const title = String(f.get("title")).trim(), body = String(f.get("body")).trim();
-      const { error } = await sb().from("announcements").insert(courses.map((course_id) => ({ course_id, title, body })));
+      const { data, error } = await sb().from("announcements").insert(courses.map((course_id) => ({ course_id, title, body }))).select("id");
       if (error) return setNote({ text: friendly(error), error: true });
-      form.reset(); setNote({ text: courses.length > 1 ? `Posted to students in ${courses.length} courses.` : "Posted to students." }); q.reload();
+      const posted = courses.length > 1 ? `Posted to students in ${courses.length} courses.` : "Posted to students.";
+      const mail = f.get("email") ? await emailAnnouncements((data ?? []).map((r) => r.id as number), { parents: !!f.get("parents"), teachers: !!f.get("teachers") }) : null;
+      form.reset(); setNote({ text: mail ? `${posted} ${mail.text}` : posted, error: mail?.error }); q.reload();
     });
   };
   const remove = async (id: number) => {
@@ -532,6 +534,7 @@ export function AdminAnnouncements() {
             </select>
             <label htmlFor="aa-title" style={{ marginTop: 12 }}>Title</label><input id="aa-title" name="title" required maxLength={200} />
             <label htmlFor="aa-body" style={{ marginTop: 12 }}>Message</label><textarea id="aa-body" name="body" rows={4} maxLength={5000} />
+            <EmailChoices teachers />
             <button className="btn btn-primary" type="submit" style={{ marginTop: 14 }} disabled={busy}>{busy ? "Please wait…" : "Post announcement"}</button>
             <Msg note={note} />
           </form>

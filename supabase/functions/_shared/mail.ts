@@ -1,4 +1,4 @@
-// Sends email for AEH Education Hub. Used by notify-submission, class-links and class-reminders.
+// Sends email for AEH Education Hub. Used by notify-submission, class-links, class-reminders and announce-email.
 //
 // Two ways to send, set as Edge Function secrets (Supabase dashboard → Edge Functions → Secrets):
 //   Gmail (recommended):  GMAIL_APP_PASSWORD   a Google "app password" for the academy's Gmail account

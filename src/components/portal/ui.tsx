@@ -1,5 +1,6 @@
 "use client";
 
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { ResourceKind } from "@/lib/types";
 import { waLink } from "@/lib/live";
@@ -114,3 +115,25 @@ export const WaIcon = () => (
     <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.3Z" />
   </svg>
 );
+
+/** Emails announcements that were just posted, through the announce-email Edge Function. Returns a short status line. */
+export async function emailAnnouncements(ids: number[], opts: { parents?: boolean; teachers?: boolean } = {}) {
+  const { data, error } = await supabaseBrowser().functions.invoke<{ emailed?: number; note?: string }>("announce-email", { body: { ids, ...opts } });
+  if (error) {
+    let msg = error.message;
+    try { msg = (await (error as { context?: Response }).context?.json())?.error ?? msg; } catch { /* keep the generic message */ }
+    return { text: msg, error: true };
+  }
+  return { text: data?.note ?? (data?.emailed ? `Emailed ${data.emailed} ${data.emailed === 1 ? "person" : "people"}.` : "No one to email yet."), error: false };
+}
+
+/** Checkboxes under an announcement form: email it to students, their parents and (admins) teachers. */
+export function EmailChoices({ teachers }: { teachers?: boolean }) {
+  return (
+    <div className="email-choices">
+      <label><input type="checkbox" name="email" defaultChecked /> Also email it to students</label>
+      <label><input type="checkbox" name="parents" defaultChecked /> …and their parents</label>
+      {teachers && <label><input type="checkbox" name="teachers" /> …and the course teachers</label>}
+    </div>
+  );
+}

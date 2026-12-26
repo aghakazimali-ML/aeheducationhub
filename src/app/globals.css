@@ -640,3 +640,6 @@ html[data-theme="dark"] .wa-float .tip, html[data-theme="dark"] .skip-link { bac
 .error-text { color: #b23b3b; }
 html[data-theme="dark"] .error-text { color: #f2a9a9; }
 .fee-stats strong { white-space: nowrap; font-size: clamp(1.35rem, 2.1vw, 2rem); }
+.email-choices { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-size: .88rem; }
+.email-choices label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; }
+.email-choices input { width: auto; }
